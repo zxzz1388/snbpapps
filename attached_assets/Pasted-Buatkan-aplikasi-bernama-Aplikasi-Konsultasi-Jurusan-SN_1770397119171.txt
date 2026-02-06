@@ -1,0 +1,29 @@
+Buatkan aplikasi bernama Aplikasi Konsultasi Jurusan SNBP — Bimbel Attin menggunakan alur step-by-step (wizard form). UI sederhana, bersih, dan responsif.
+
+Aplikasi memiliki sistem login sederhana dengan kredensial tetap:
+username attin dan password snbp2026. Setelah login berhasil, pengguna masuk ke dashboard konsultasi.
+
+Aplikasi memiliki halaman upload data master program studi menggunakan file Excel. Format kolom Excel adalah:
+PROGRAM STUDI, UNIVERSITAS, TINGKAT, JURUSAN DI SEKOLAH, DAYA TAMPUNG SEKARANG, DAYA TAMPUNG SEBELUMNYA, PEMINAT SEBELUMNYA, NILAI.
+Data yang diupload disimpan ke database dan digunakan sebagai sumber dropdown jurusan. Tersedia validasi kolom, tombol upload, dan preview data.
+
+Halaman berikutnya adalah input data siswa dengan field:
+Nama, Asal Sekolah, Akreditasi Sekolah, Tipe Sekolah (SMA/SMK), dan Jurusan Sekolah (IPA/Saintek, IPS/Soshum, Campuran). Data dapat disimpan dan dilanjutkan ke tahap berikutnya.
+
+Halaman selanjutnya adalah input nilai rapor semester 1 sampai semester 5. Pengguna dapat menambahkan mata pelajaran secara manual, mengedit, dan menghapus nilai. Sistem menghitung rata-rata nilai rapor secara otomatis dan menampilkan dalam tabel nilai.
+
+Halaman berikutnya adalah input prestasi siswa. Field yang tersedia:
+Nama Prestasi, Tingkat Prestasi (Internasional, Nasional, Provinsi, Kota/Kabupaten), dan Juara (Juara 1, Juara 2, Juara 3). Prestasi dapat ditambahkan, diedit, dan dihapus.
+
+Setelah itu terdapat halaman pemilihan jurusan SNBP dengan dua pilihan jurusan. Setiap pilihan memiliki dropdown PTN dan dropdown Program Studi. Dropdown dapat difilter berdasarkan PTN, Jurusan Sekolah, dan Jenjang. Data jurusan berasal dari master Excel yang diupload sebelumnya.
+
+Setelah minimal satu pilihan jurusan diisi, sistem melakukan analisis peluang lulus SNBP berdasarkan:
+nilai rata-rata rapor, daya tampung sekarang, daya tampung sebelumnya, peminat sebelumnya, nilai program studi, prestasi siswa, dan akreditasi sekolah.
+
+Hasil analisis ditampilkan dalam bentuk:
+Peluang Pilihan 1 dan Pilihan 2 dengan kategori Tinggi, Sedang, atau Rendah, serta persentase peluang kelulusan.
+
+Tambahkan fitur export hasil konsultasi dalam bentuk print dan PDF. Isi PDF meliputi data siswa, nilai rapor, prestasi, pilihan jurusan, dan hasil analisis. Judul dokumen PDF adalah:
+HASIL KONSULTASI SNBP — BIMBEL ATTIN.
+
+Gunakan struktur kode yang rapi, modular, dan mudah dikembangkan.
