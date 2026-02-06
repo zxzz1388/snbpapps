@@ -125,7 +125,7 @@ export default function UploadScreen() {
 
   const REQUIRED_COLS = [
     "PROGRAM STUDI", "UNIVERSITAS", "TINGKAT", "JURUSAN DI SEKOLAH",
-    "DAYA TAMPUNG SEKARANG", "DAYA TAMPUNG SEBELUMNYA", "PEMINAT SEBELUMNYA", "NILAI",
+    "DAYA TAMPUNG SEKARANG", "DAYA TAMPUNG SEBELUMNYA", "PEMINAT SEBELUMNYA", "NILAI", "PASSINGGRADE",
   ];
 
   return (
@@ -209,6 +209,7 @@ export default function UploadScreen() {
                   <Text style={[styles.tableCell, styles.tableCellHeader, { width: 80 }]}>DT Prev</Text>
                   <Text style={[styles.tableCell, styles.tableCellHeader, { width: 80 }]}>Peminat</Text>
                   <Text style={[styles.tableCell, styles.tableCellHeader, { width: 60 }]}>Nilai</Text>
+                  <Text style={[styles.tableCell, styles.tableCellHeader, { width: 80 }]}>P.Grade</Text>
                 </View>
                 {previewData.slice(0, 50).map((item, idx) => (
                   <View key={item.id} style={[styles.tableRow, idx % 2 === 1 && styles.tableRowAlt]}>
@@ -221,6 +222,7 @@ export default function UploadScreen() {
                     <Text style={[styles.tableCell, { width: 80 }]}>{item.dayaTampungSebelumnya}</Text>
                     <Text style={[styles.tableCell, { width: 80 }]}>{item.peminatSebelumnya}</Text>
                     <Text style={[styles.tableCell, { width: 60 }]}>{item.nilai}</Text>
+                    <Text style={[styles.tableCell, { width: 80 }]}>{item.passingGrade}</Text>
                   </View>
                 ))}
                 {previewData.length > 50 && (

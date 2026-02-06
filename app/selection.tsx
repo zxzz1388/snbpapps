@@ -158,6 +158,12 @@ export default function SelectionScreen() {
               <Text style={styles.prodiInfoLabel}>Nilai Min</Text>
               <Text style={styles.prodiInfoValue}>{sel.programStudiData.nilai}</Text>
             </View>
+            {sel.programStudiData.passingGrade > 0 && (
+              <View style={styles.prodiInfoRow}>
+                <Text style={styles.prodiInfoLabel}>Passing Grade</Text>
+                <Text style={styles.prodiInfoValue}>{sel.programStudiData.passingGrade}</Text>
+              </View>
+            )}
           </View>
         )}
       </View>
@@ -282,7 +288,7 @@ export default function SelectionScreen() {
                   <Text style={styles.pickerItemText}>{item.label}</Text>
                   {picker.type === "prodi" && (item as any).data && (
                     <Text style={styles.pickerItemSub}>
-                      DT: {(item as any).data.dayaTampungSekarang} | Peminat: {(item as any).data.peminatSebelumnya}
+                      DT: {(item as any).data.dayaTampungSekarang} | Peminat: {(item as any).data.peminatSebelumnya} | Nilai: {(item as any).data.nilai}
                     </Text>
                   )}
                 </Pressable>

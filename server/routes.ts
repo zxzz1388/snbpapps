@@ -47,6 +47,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      const passingGradeKey = findKey("PASSINGGRADE") || findKey("PASSING GRADE");
+
       const parsed = jsonData.map((row, idx) => ({
         id: `prodi_${idx}_${Date.now()}`,
         programStudi: String(row[colMap["PROGRAM STUDI"]!] || "").trim(),
@@ -56,7 +58,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dayaTampungSekarang: Number(row[colMap["DAYA TAMPUNG SEKARANG"]!]) || 0,
         dayaTampungSebelumnya: Number(row[colMap["DAYA TAMPUNG SEBELUMNYA"]!]) || 0,
         peminatSebelumnya: Number(row[colMap["PEMINAT SEBELUMNYA"]!]) || 0,
-        nilai: Number(row[colMap["NILAI"]!]) || 0,
+        nilai: Math.round((Number(row[colMap["NILAI"]!]) || 0) * 100) / 100,
+        passingGrade: passingGradeKey ? (Number(row[passingGradeKey]) || 0) : 0,
       })).filter(item => item.programStudi && item.universitas);
 
       console.log(`Parsed ${parsed.length} program studi from ${filename}`);

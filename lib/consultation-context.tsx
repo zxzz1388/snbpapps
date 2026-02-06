@@ -11,6 +11,7 @@ export interface ProgramStudi {
   dayaTampungSebelumnya: number;
   peminatSebelumnya: number;
   nilai: number;
+  passingGrade: number;
 }
 
 export interface StudentData {
