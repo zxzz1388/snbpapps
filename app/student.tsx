@@ -8,6 +8,8 @@ import {
   ScrollView,
   Platform,
   Alert,
+  Modal,
+  FlatList,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,27 +19,65 @@ import Colors from "@/constants/colors";
 import { useConsultation, StudentData } from "@/lib/consultation-context";
 
 const AKREDITASI_OPTIONS = ["A", "B", "C"];
-const TIPE_OPTIONS = ["SMA", "SMK"];
+const TIPE_OPTIONS = ["SMA", "MA", "SMK"];
 const JURUSAN_OPTIONS = ["IPA/Saintek", "IPS/Soshum", "Campuran"];
 
-function OptionPicker({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
+function DropdownPicker({ label, options, value, placeholder, onChange }: {
+  label: string;
+  options: string[];
+  value: string;
+  placeholder: string;
+  onChange: (v: string) => void;
+}) {
+  const [visible, setVisible] = useState(false);
+
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.optionRow}>
-        {options.map(opt => (
-          <Pressable
-            key={opt}
-            style={[styles.optionBtn, value === opt && styles.optionBtnActive]}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onChange(opt);
-            }}
-          >
-            <Text style={[styles.optionText, value === opt && styles.optionTextActive]}>{opt}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Pressable
+        style={[styles.dropdownBtn, !!value && styles.dropdownBtnFilled]}
+        onPress={() => setVisible(true)}
+      >
+        <Text style={[styles.dropdownText, !!value && styles.dropdownTextFilled]}>
+          {value || placeholder}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={Colors.textMuted} />
+      </Pressable>
+
+      <Modal visible={visible} transparent animationType="fade">
+        <Pressable style={styles.modalOverlay} onPress={() => setVisible(false)}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>{label}</Text>
+            <FlatList
+              data={options}
+              keyExtractor={item => item}
+              scrollEnabled={options.length > 6}
+              renderItem={({ item }) => (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.modalItem,
+                    value === item && styles.modalItemActive,
+                    pressed && { backgroundColor: Colors.background },
+                  ]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onChange(item);
+                    setVisible(false);
+                  }}
+                >
+                  <Text style={[styles.modalItemText, value === item && styles.modalItemTextActive]}>
+                    {item}
+                  </Text>
+                  {value === item && (
+                    <Ionicons name="checkmark-circle" size={20} color={Colors.primary} />
+                  )}
+                </Pressable>
+              )}
+            />
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -109,24 +149,27 @@ export default function StudentScreen() {
           />
         </View>
 
-        <OptionPicker
+        <DropdownPicker
           label="Akreditasi Sekolah"
           options={AKREDITASI_OPTIONS}
           value={form.akreditasi}
+          placeholder="Pilih akreditasi"
           onChange={v => updateField("akreditasi", v)}
         />
 
-        <OptionPicker
+        <DropdownPicker
           label="Tipe Sekolah"
           options={TIPE_OPTIONS}
           value={form.tipeSekolah}
+          placeholder="Pilih tipe sekolah"
           onChange={v => updateField("tipeSekolah", v)}
         />
 
-        <OptionPicker
+        <DropdownPicker
           label="Jurusan Sekolah"
           options={JURUSAN_OPTIONS}
           value={form.jurusanSekolah}
+          placeholder="Pilih jurusan"
           onChange={v => updateField("jurusanSekolah", v)}
         />
       </ScrollView>
@@ -204,29 +247,78 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     color: Colors.text,
   },
-  optionRow: {
+  dropdownBtn: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  optionBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
+    alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: Colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
-  optionBtnActive: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary + "10",
+  dropdownBtnFilled: {
+    borderColor: Colors.primary + "40",
+    backgroundColor: Colors.primary + "06",
   },
-  optionText: {
-    fontSize: 14,
+  dropdownText: {
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    color: Colors.textMuted,
+  },
+  dropdownTextFilled: {
+    color: Colors.text,
     fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
   },
-  optionTextActive: {
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: Colors.overlay,
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    backgroundColor: Colors.white,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: 40,
+    maxHeight: "50%",
+  },
+  modalHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.borderLight,
+    alignSelf: "center",
+    marginTop: 10,
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.text,
+    textAlign: "center",
+    marginBottom: 8,
+    paddingHorizontal: 20,
+  },
+  modalItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
+  },
+  modalItemActive: {
+    backgroundColor: Colors.primary + "08",
+  },
+  modalItemText: {
+    fontSize: 16,
+    fontFamily: "Inter_400Regular",
+    color: Colors.text,
+  },
+  modalItemTextActive: {
+    fontFamily: "Inter_600SemiBold",
     color: Colors.primary,
   },
   bottomBar: {
