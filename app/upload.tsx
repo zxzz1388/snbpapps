@@ -18,7 +18,6 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useConsultation, ProgramStudi } from "@/lib/consultation-context";
 import { getApiUrl } from "@/lib/query-client";
-import { fetch } from "expo/fetch";
 
 export default function UploadScreen() {
   const insets = useSafeAreaInsets();
@@ -60,26 +59,47 @@ export default function UploadScreen() {
           reader.readAsDataURL(blob);
         });
       } else {
+        const fileInfo = await FileSystem.getInfoAsync(file.uri);
+        if (!fileInfo.exists) {
+          throw new Error("File tidak ditemukan");
+        }
         base64Data = await FileSystem.readAsStringAsync(file.uri, {
           encoding: FileSystem.EncodingType.Base64,
         });
       }
 
+      if (!base64Data || base64Data.length === 0) {
+        throw new Error("File kosong atau gagal dibaca");
+      }
+
       const apiUrl = getApiUrl();
       const url = new URL("/api/upload-excel", apiUrl);
-      const res = await fetch(url.toString(), {
+
+      const res = await globalThis.fetch(url.toString(), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
         body: JSON.stringify({ data: base64Data, filename: file.name }),
-        credentials: "include",
       });
 
       if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(errText || "Upload gagal");
+        let errMsg = "Upload gagal";
+        try {
+          const errJson = await res.json();
+          errMsg = errJson.error || errMsg;
+        } catch {
+          const errText = await res.text();
+          errMsg = errText || errMsg;
+        }
+        throw new Error(errMsg);
       }
 
       const parsed = await res.json() as { data: ProgramStudi[] };
+      if (!parsed.data || parsed.data.length === 0) {
+        throw new Error("Tidak ada data yang berhasil diproses dari file");
+      }
       setPreviewData(parsed.data);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e: any) {
