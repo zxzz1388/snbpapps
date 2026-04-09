@@ -16,45 +16,7 @@ import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import Colors from "@/constants/colors";
 import { useConsultation, AnalysisResult, JurusanSelection, GradeEntry, Achievement } from "@/lib/consultation-context";
-
-function getUnivInitials(name: string): string {
-  const words = name.trim().split(/\s+/);
-  if (words.length === 1) return words[0].substring(0, 3).toUpperCase();
-  return words
-    .filter(w => w.length > 2 || w === words[0])
-    .slice(0, 3)
-    .map(w => w[0])
-    .join("")
-    .toUpperCase();
-}
-
-function getColorForName(name: string): string {
-  const palette = [
-    "#1B4965", "#2E86AB", "#4CAF82", "#7B5EA7",
-    "#E07B4F", "#3D7EAA", "#C0595A", "#5B8C5A",
-    "#8B6FBE", "#D4864C",
-  ];
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return palette[Math.abs(hash) % palette.length];
-}
-
-function UnivLogo({ name, size = 44 }: { name: string; size?: number }) {
-  const initials = getUnivInitials(name);
-  const color = getColorForName(name);
-  return (
-    <View style={[logoStyles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
-      <Text style={[logoStyles.text, { fontSize: initials.length > 2 ? size * 0.28 : size * 0.34 }]}>{initials}</Text>
-    </View>
-  );
-}
-
-const logoStyles = StyleSheet.create({
-  circle: { alignItems: "center", justifyContent: "center" },
-  text: { color: "#fff", fontFamily: "Inter_700Bold" },
-});
+import { UnivLogo } from "@/components/UnivLogo";
 
 function calculateChance(
   selection: JurusanSelection,
