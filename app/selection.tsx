@@ -25,6 +25,45 @@ interface PickerState {
   pilihanIdx: number;
 }
 
+function getUnivInitials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length === 1) return words[0].substring(0, 3).toUpperCase();
+  return words
+    .filter(w => w.length > 2 || w === words[0])
+    .slice(0, 3)
+    .map(w => w[0])
+    .join("")
+    .toUpperCase();
+}
+
+function getColorForName(name: string): string {
+  const palette = [
+    "#1B4965", "#2E86AB", "#4CAF82", "#7B5EA7",
+    "#E07B4F", "#3D7EAA", "#C0595A", "#5B8C5A",
+    "#8B6FBE", "#D4864C",
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return palette[Math.abs(hash) % palette.length];
+}
+
+function UnivLogo({ name, size = 40 }: { name: string; size?: number }) {
+  const initials = getUnivInitials(name);
+  const color = getColorForName(name);
+  return (
+    <View style={[logoStyles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
+      <Text style={[logoStyles.text, { fontSize: initials.length > 2 ? size * 0.28 : size * 0.34 }]}>{initials}</Text>
+    </View>
+  );
+}
+
+const logoStyles = StyleSheet.create({
+  circle: { alignItems: "center", justifyContent: "center" },
+  text: { color: "#fff", fontFamily: "Inter_700Bold" },
+});
+
 export default function SelectionScreen() {
   const insets = useSafeAreaInsets();
   const { masterData, selections, setSelections, studentData } = useConsultation();
@@ -105,7 +144,6 @@ export default function SelectionScreen() {
     return prodiList.filter(p => p.programStudi.toLowerCase().includes(s));
   }, [selections, picker.pilihanIdx, search, masterData, filterTingkat]);
 
-  const hasSelection = selections[0] || selections[1];
   const canAnalyze = (selections[0]?.programStudi || selections[1]?.programStudi);
 
   const renderSelectionCard = (idx: number) => {
@@ -125,7 +163,11 @@ export default function SelectionScreen() {
           style={[styles.dropdownBtn, sel?.universitas && styles.dropdownBtnFilled]}
           onPress={() => openPicker(idx, "ptn")}
         >
-          <Ionicons name="business-outline" size={18} color={sel?.universitas ? Colors.primary : Colors.textMuted} />
+          {sel?.universitas ? (
+            <UnivLogo name={sel.universitas} size={28} />
+          ) : (
+            <Ionicons name="business-outline" size={18} color={Colors.textMuted} />
+          )}
           <Text style={[styles.dropdownText, sel?.universitas && styles.dropdownTextFilled]} numberOfLines={1}>
             {sel?.universitas || "Pilih Universitas/PTN"}
           </Text>
@@ -146,6 +188,12 @@ export default function SelectionScreen() {
 
         {sel?.programStudiData && (
           <View style={styles.prodiInfo}>
+            {sel.programStudiData.jurusanSekolah ? (
+              <View style={styles.prodiInfoRow}>
+                <Text style={styles.prodiInfoLabel}>Jurusan Sekolah</Text>
+                <Text style={[styles.prodiInfoValue, styles.prodiJurusanValue]}>{sel.programStudiData.jurusanSekolah}</Text>
+              </View>
+            ) : null}
             <View style={styles.prodiInfoRow}>
               <Text style={styles.prodiInfoLabel}>Daya Tampung</Text>
               <Text style={styles.prodiInfoValue}>{sel.programStudiData.dayaTampungSekarang}</Text>
@@ -272,7 +320,11 @@ export default function SelectionScreen() {
             </View>
 
             <FlatList
-              data={picker.type === "ptn" ? filteredPTN.map(p => ({ id: p, label: p })) : filteredProdi.map(p => ({ id: p.id, label: p.programStudi, data: p }))}
+              data={
+                picker.type === "ptn"
+                  ? filteredPTN.map(p => ({ id: p, label: p }))
+                  : filteredProdi.map(p => ({ id: p.id, label: p.programStudi, data: p }))
+              }
               keyExtractor={item => item.id}
               renderItem={({ item }) => (
                 <Pressable
@@ -285,11 +337,27 @@ export default function SelectionScreen() {
                     }
                   }}
                 >
-                  <Text style={styles.pickerItemText}>{item.label}</Text>
-                  {picker.type === "prodi" && (item as any).data && (
-                    <Text style={styles.pickerItemSub}>
-                      DT: {(item as any).data.dayaTampungSekarang} | Peminat: {(item as any).data.peminatSebelumnya} | Nilai: {(item as any).data.nilai}
-                    </Text>
+                  {picker.type === "ptn" ? (
+                    <View style={styles.ptnRow}>
+                      <UnivLogo name={item.label} size={36} />
+                      <Text style={styles.pickerItemText}>{item.label}</Text>
+                    </View>
+                  ) : (
+                    <View>
+                      <Text style={styles.pickerItemText}>{item.label}</Text>
+                      {(item as any).data && (
+                        <View style={styles.prodiMetaRow}>
+                          {(item as any).data.jurusanSekolah ? (
+                            <View style={styles.jurusanTag}>
+                              <Text style={styles.jurusanTagText}>{(item as any).data.jurusanSekolah}</Text>
+                            </View>
+                          ) : null}
+                          <Text style={styles.pickerItemSub}>
+                            DT: {(item as any).data.dayaTampungSekarang} | Peminat: {(item as any).data.peminatSebelumnya} | Nilai: {(item as any).data.nilai}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
                   )}
                 </Pressable>
               )}
@@ -343,15 +411,16 @@ const styles = StyleSheet.create({
   selCardTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: Colors.text },
   dropdownBtn: {
     flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: Colors.background,
-    borderRadius: 10, borderWidth: 1, borderColor: Colors.border, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 8,
+    borderRadius: 10, borderWidth: 1, borderColor: Colors.border, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 8,
   },
   dropdownBtnFilled: { borderColor: Colors.primary + "40", backgroundColor: Colors.primary + "06" },
   dropdownText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.textMuted },
   dropdownTextFilled: { color: Colors.text, fontFamily: "Inter_500Medium" },
   prodiInfo: { backgroundColor: Colors.accentSoft, borderRadius: 10, padding: 12, marginTop: 4 },
-  prodiInfoRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
+  prodiInfoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 4 },
   prodiInfoLabel: { fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textSecondary },
   prodiInfoValue: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: Colors.primary },
+  prodiJurusanValue: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: Colors.white, backgroundColor: Colors.primary, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   bottomBar: {
     position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: Colors.white,
     borderTopWidth: 1, borderTopColor: Colors.borderLight, paddingHorizontal: 20, paddingTop: 12,
@@ -374,8 +443,12 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.text },
   pickerItem: { paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
-  pickerItemText: { fontSize: 14, fontFamily: "Inter_500Medium", color: Colors.text },
-  pickerItemSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: Colors.textMuted, marginTop: 2 },
+  ptnRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  pickerItemText: { fontSize: 14, fontFamily: "Inter_500Medium", color: Colors.text, flex: 1 },
+  prodiMetaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" },
+  jurusanTag: { backgroundColor: Colors.primary + "15", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: Colors.primary + "30" },
+  jurusanTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: Colors.primary },
+  pickerItemSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: Colors.textMuted },
   emptyList: { padding: 40, alignItems: "center" },
   emptyListText: { fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.textMuted },
 });

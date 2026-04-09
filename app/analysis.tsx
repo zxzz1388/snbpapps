@@ -17,6 +17,45 @@ import * as Sharing from "expo-sharing";
 import Colors from "@/constants/colors";
 import { useConsultation, AnalysisResult, JurusanSelection, GradeEntry, Achievement } from "@/lib/consultation-context";
 
+function getUnivInitials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length === 1) return words[0].substring(0, 3).toUpperCase();
+  return words
+    .filter(w => w.length > 2 || w === words[0])
+    .slice(0, 3)
+    .map(w => w[0])
+    .join("")
+    .toUpperCase();
+}
+
+function getColorForName(name: string): string {
+  const palette = [
+    "#1B4965", "#2E86AB", "#4CAF82", "#7B5EA7",
+    "#E07B4F", "#3D7EAA", "#C0595A", "#5B8C5A",
+    "#8B6FBE", "#D4864C",
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return palette[Math.abs(hash) % palette.length];
+}
+
+function UnivLogo({ name, size = 44 }: { name: string; size?: number }) {
+  const initials = getUnivInitials(name);
+  const color = getColorForName(name);
+  return (
+    <View style={[logoStyles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
+      <Text style={[logoStyles.text, { fontSize: initials.length > 2 ? size * 0.28 : size * 0.34 }]}>{initials}</Text>
+    </View>
+  );
+}
+
+const logoStyles = StyleSheet.create({
+  circle: { alignItems: "center", justifyContent: "center" },
+  text: { color: "#fff", fontFamily: "Inter_700Bold" },
+});
+
 function calculateChance(
   selection: JurusanSelection,
   avgGrade: number,
@@ -345,10 +384,11 @@ export default function AnalysisScreen() {
               return (
                 <View key={idx} style={styles.resultCard}>
                   <View style={styles.resultHeader}>
-                    <View>
+                    <UnivLogo name={r.universitas} size={44} />
+                    <View style={styles.resultInfo}>
                       <Text style={styles.resultPilihan}>Pilihan {r.pilihan}</Text>
-                      <Text style={styles.resultProdi}>{r.programStudi}</Text>
-                      <Text style={styles.resultPTN}>{r.universitas}</Text>
+                      <Text style={styles.resultProdi} numberOfLines={2}>{r.programStudi}</Text>
+                      <Text style={styles.resultPTN} numberOfLines={1}>{r.universitas}</Text>
                     </View>
                     <PeluangBadge peluang={r.peluang} persentase={r.persentase} />
                   </View>
@@ -421,10 +461,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white, borderRadius: 16, padding: 20, marginBottom: 16,
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 3,
   },
-  resultHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 },
-  resultPilihan: { fontSize: 12, fontFamily: "Inter_500Medium", color: Colors.textMuted, marginBottom: 4 },
-  resultProdi: { fontSize: 17, fontFamily: "Inter_700Bold", color: Colors.text, marginBottom: 2 },
-  resultPTN: { fontSize: 13, fontFamily: "Inter_400Regular", color: Colors.textSecondary },
+  resultHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 20 },
+  resultInfo: { flex: 1 },
+  resultPilihan: { fontSize: 12, fontFamily: "Inter_500Medium", color: Colors.textMuted, marginBottom: 2 },
+  resultProdi: { fontSize: 14, fontFamily: "Inter_700Bold", color: Colors.text, marginBottom: 2 },
+  resultPTN: { fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textSecondary },
   scoresSection: { gap: 10 },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   scoreLabel: { width: 90, fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textSecondary },
