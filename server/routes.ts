@@ -2,6 +2,53 @@ import type { Express } from "express";
 import { createServer, type Server } from "node:http";
 import * as XLSX from "xlsx";
 
+const univLogoCache = new Map<string, string | null>();
+
+async function fetchUnivLogo(name: string): Promise<string | null> {
+  try {
+    const query = encodeURIComponent(name);
+    const searchUrl = `https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=${query}&format=json&srlimit=3&origin=*`;
+    const searchResp = await fetch(searchUrl, { signal: AbortSignal.timeout(5000) });
+    const searchData: any = await searchResp.json();
+
+    const pages: any[] = searchData?.query?.search || [];
+    if (pages.length === 0) return null;
+
+    for (const page of pages) {
+      const pageId = page.pageid;
+      const imgUrl = `https://id.wikipedia.org/w/api.php?action=query&pageids=${pageId}&prop=pageimages|images&format=json&pithumbsize=256&origin=*`;
+      const imgResp = await fetch(imgUrl, { signal: AbortSignal.timeout(5000) });
+      const imgData: any = await imgResp.json();
+
+      const pageData = imgData?.query?.pages?.[pageId];
+      if (!pageData) continue;
+
+      const images: any[] = pageData.images || [];
+      const logoImg = images.find((img: any) => {
+        const title: string = (img.title || "").toLowerCase();
+        return title.includes("logo") || title.includes("seal") || title.includes("lambang") || title.includes("lambang") || title.includes("badge");
+      });
+
+      if (logoImg) {
+        const imgTitle = encodeURIComponent(logoImg.title.replace(/^File:/, ""));
+        const imgInfoUrl = `https://id.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(logoImg.title)}&prop=imageinfo&iiprop=url&iiurlwidth=256&format=json&origin=*`;
+        const imgInfoResp = await fetch(imgInfoUrl, { signal: AbortSignal.timeout(5000) });
+        const imgInfoData: any = await imgInfoResp.json();
+        const imgPages = imgInfoData?.query?.pages || {};
+        const firstPage = Object.values(imgPages)[0] as any;
+        const thumbUrl = firstPage?.imageinfo?.[0]?.thumburl || firstPage?.imageinfo?.[0]?.url;
+        if (thumbUrl) return thumbUrl;
+      }
+
+      const thumb = pageData?.thumbnail?.source;
+      if (thumb) return thumb;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/upload-excel", (req, res) => {
     try {
@@ -69,6 +116,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Upload error:", error);
       return res.status(500).json({ error: `Gagal memproses file: ${error.message}` });
     }
+  });
+
+  app.get("/api/univ-logo", async (req, res) => {
+    const name = String(req.query.name || "").trim();
+    if (!name) return res.status(400).json({ error: "Name required" });
+
+    if (univLogoCache.has(name)) {
+      return res.json({ url: univLogoCache.get(name) ?? null });
+    }
+
+    const url = await fetchUnivLogo(name);
+    univLogoCache.set(name, url);
+    return res.json({ url });
   });
 
   app.post("/api/login", (req, res) => {
