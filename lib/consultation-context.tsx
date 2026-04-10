@@ -51,12 +51,14 @@ export interface AnalysisResult {
   programStudi: string;
   peluang: string;
   persentase: number;
+  crossJurusan: boolean;
   details: {
     nilaiScore: number;
     dayaTampungScore: number;
     peminatScore: number;
     prestasiScore: number;
     akreditasiScore: number;
+    crossJurusanPenalty: number;
   };
 }
 

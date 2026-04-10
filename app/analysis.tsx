@@ -20,11 +20,29 @@ import { UnivLogo } from "@/components/UnivLogo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ATTIN_LOGO_BASE64 } from "@/lib/logo-base64";
 
+const CROSS_JURUSAN_PENALTY = 13;
+
+function detectJurusanGroup(jurusan: string): "ipa" | "ips" | "campuran" {
+  const lower = jurusan.toLowerCase();
+  if (lower.includes("ipa") || lower.includes("saintek")) return "ipa";
+  if (lower.includes("ips") || lower.includes("soshum")) return "ips";
+  return "campuran";
+}
+
+function isCrossJurusan(studentJurusan: string, prodiJurusan: string): boolean {
+  if (!studentJurusan || !prodiJurusan) return false;
+  const studentGroup = detectJurusanGroup(studentJurusan);
+  const prodiGroup = detectJurusanGroup(prodiJurusan);
+  if (studentGroup === "campuran" || prodiGroup === "campuran") return false;
+  return studentGroup !== prodiGroup;
+}
+
 function calculateChance(
   selection: JurusanSelection,
   avgGrade: number,
   achievements: Achievement[],
   akreditasi: string,
+  studentJurusan: string,
 ): AnalysisResult {
   const data = selection.programStudiData;
   if (!data) {
@@ -34,7 +52,8 @@ function calculateChance(
       programStudi: selection.programStudi,
       peluang: "Rendah",
       persentase: 0,
-      details: { nilaiScore: 0, dayaTampungScore: 0, peminatScore: 0, prestasiScore: 0, akreditasiScore: 0 },
+      crossJurusan: false,
+      details: { nilaiScore: 0, dayaTampungScore: 0, peminatScore: 0, prestasiScore: 0, akreditasiScore: 0, crossJurusanPenalty: 0 },
     };
   }
 
@@ -96,9 +115,12 @@ function calculateChance(
   else if (akreditasi === "B") akreditasiScore = 10;
   else akreditasiScore = 5;
 
-  const totalScore = nilaiScore + dayaTampungScore + peminatScore + prestasiScore + akreditasiScore;
+  const crossJurusanFlag = isCrossJurusan(studentJurusan, data.jurusanSekolah || "");
+  const crossJurusanPenalty = crossJurusanFlag ? CROSS_JURUSAN_PENALTY : 0;
+
+  const totalScore = nilaiScore + dayaTampungScore + peminatScore + prestasiScore + akreditasiScore - crossJurusanPenalty;
   const maxScore = 100;
-  const percentage = Math.min(Math.round((totalScore / maxScore) * 100), 99);
+  const percentage = Math.min(Math.max(Math.round((totalScore / maxScore) * 100), 0), 99);
 
   let category = "Rendah";
   if (percentage >= 70) category = "Tinggi";
@@ -110,12 +132,14 @@ function calculateChance(
     programStudi: selection.programStudi,
     peluang: category,
     persentase: percentage,
+    crossJurusan: crossJurusanFlag,
     details: {
       nilaiScore,
       dayaTampungScore,
       peminatScore,
       prestasiScore,
       akreditasiScore,
+      crossJurusanPenalty,
     },
   };
 }
@@ -148,13 +172,13 @@ export default function AnalysisScreen() {
     const res: (AnalysisResult | null)[] = [null, null];
     selections.forEach((sel, idx) => {
       if (sel?.programStudi && sel.programStudiData) {
-        const r = calculateChance(sel, averageGrade, achievements, studentData.akreditasi);
+        const r = calculateChance(sel, averageGrade, achievements, studentData.akreditasi, studentData.jurusanSekolah);
         r.pilihan = idx + 1;
         res[idx] = r;
       }
     });
     return res;
-  }, [selections, averageGrade, achievements, studentData.akreditasi]);
+  }, [selections, averageGrade, achievements, studentData.akreditasi, studentData.jurusanSekolah]);
 
   const hasResults = results[0] || results[1];
 
