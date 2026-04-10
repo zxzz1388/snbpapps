@@ -13,6 +13,7 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { ScreenHeader } from "@/components/ScreenHeader";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useConsultation, JurusanSelection, ProgramStudi } from "@/lib/consultation-context";
@@ -182,15 +183,7 @@ export default function SelectionScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={Colors.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Pilih Jurusan</Text>
-        <View style={styles.stepBadge}>
-          <Text style={styles.stepText}>4/5</Text>
-        </View>
-      </View>
+      <ScreenHeader title="Pilih Jurusan" step="4/5" />
 
       <ScrollView
         style={styles.scroll}

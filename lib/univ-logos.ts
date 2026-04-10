@@ -115,6 +115,41 @@ const UNIV_LOGOS: Record<string, string> = {
 
 const _normalizedCache = new Map<string, string | null>();
 
+const WORD_ALIASES: Record<string, string> = {
+  "nopember": "november",
+  "novembar": "november",
+  "yogjakarta": "yogyakarta",
+  "jogjakarta": "yogyakarta",
+  "jogja": "yogyakarta",
+  "yogja": "yogyakarta",
+  "makasar": "makassar",
+  "makassar": "makasar",
+  "gajah": "gadjah",
+  "gadjah": "gajah",
+  "padjajaran": "padjadjaran",
+  "padjadjaran": "padjajaran",
+  "sunan": "sunnan",
+  "sunnan": "sunan",
+  "alaluddin": "alauddin",
+  "alauddin": "alaluddin",
+  "walisongo": "walisong",
+  "walisong": "walisongo",
+  "gunung": "gunungr",
+  "djati": "jati",
+  "jati": "djati",
+  "kalijaga": "kalijaga",
+  "sembilanbelas": "19",
+  "19": "sembilanbelas",
+  "sultan": "soltan",
+  "soltan": "sultan",
+};
+
+function normalizeWord(w: string): string[] {
+  const results = [w];
+  if (WORD_ALIASES[w]) results.push(WORD_ALIASES[w]);
+  return results;
+}
+
 function normalize(s: string): string {
   return s.toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
@@ -122,7 +157,32 @@ function normalize(s: string): string {
     .trim();
 }
 
+function getWords(s: string): string[] {
+  return normalize(s).split(" ").filter(w => w.length >= 2);
+}
+
+function wordOverlapScore(a: string, b: string): number {
+  const aWords = getWords(a);
+  const bWords = getWords(b);
+  if (aWords.length === 0 || bWords.length === 0) return 0;
+
+  const bExpanded = new Set<string>();
+  bWords.forEach(w => {
+    bExpanded.add(w);
+    normalizeWord(w).forEach(v => bExpanded.add(v));
+  });
+
+  let overlap = 0;
+  for (const w of aWords) {
+    const variants = normalizeWord(w);
+    if (variants.some(v => bExpanded.has(v))) overlap++;
+  }
+
+  return overlap / Math.max(aWords.length, bWords.length);
+}
+
 export function getUnivLogoUrl(name: string): string | null {
+  if (!name || !name.trim()) return null;
   if (_normalizedCache.has(name)) return _normalizedCache.get(name)!;
 
   const exact = UNIV_LOGOS[name];
@@ -140,15 +200,12 @@ export function getUnivLogoUrl(name: string): string | null {
     }
   }
 
-  const inputWords = normInput.split(" ").filter(w => w.length > 3);
   let bestMatch: string | null = null;
   let bestScore = 0;
 
   for (const [key, url] of Object.entries(UNIV_LOGOS)) {
-    const keyWords = normalize(key).split(" ").filter(w => w.length > 3);
-    const overlap = inputWords.filter(w => keyWords.includes(w)).length;
-    const score = overlap / Math.max(inputWords.length, keyWords.length);
-    if (score > bestScore && score >= 0.6) {
+    const score = wordOverlapScore(name, key);
+    if (score > bestScore && score >= 0.5) {
       bestScore = score;
       bestMatch = url;
     }

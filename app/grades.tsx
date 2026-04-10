@@ -16,6 +16,7 @@ import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useConsultation, GradeEntry } from "@/lib/consultation-context";
+import { ScreenHeader } from "@/components/ScreenHeader";
 
 function generateId() {
   return Date.now().toString() + Math.random().toString(36).substr(2, 9);
@@ -94,15 +95,7 @@ export default function GradesScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={Colors.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Nilai Rapor</Text>
-        <View style={styles.stepBadge}>
-          <Text style={styles.stepText}>2/5</Text>
-        </View>
-      </View>
+      <ScreenHeader title="Nilai Rapor" step="2/5" />
 
       <View style={styles.avgCard}>
         <Text style={styles.avgLabel}>Rata-rata Nilai</Text>

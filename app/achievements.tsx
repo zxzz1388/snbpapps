@@ -17,6 +17,7 @@ import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useConsultation, Achievement } from "@/lib/consultation-context";
+import { ScreenHeader } from "@/components/ScreenHeader";
 
 function generateId() {
   return Date.now().toString() + Math.random().toString(36).substr(2, 9);
@@ -131,15 +132,7 @@ export default function AchievementsScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={Colors.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Prestasi Siswa</Text>
-        <View style={styles.stepBadge}>
-          <Text style={styles.stepText}>3/5</Text>
-        </View>
-      </View>
+      <ScreenHeader title="Prestasi Siswa" step="3/5" />
 
       <FlatList
         data={achievements}

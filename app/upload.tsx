@@ -18,6 +18,7 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useConsultation, ProgramStudi } from "@/lib/consultation-context";
 import { getApiUrl } from "@/lib/query-client";
+import { ScreenHeader } from "@/components/ScreenHeader";
 
 export default function UploadScreen() {
   const insets = useSafeAreaInsets();
@@ -101,14 +102,8 @@ export default function UploadScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Upload Data Master</Text>
-        <View style={{ width: 24 }} />
-      </View>
+    <View style={[styles.container, { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 0) }]}>
+      <ScreenHeader title="Upload Data Master" />
 
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <Pressable style={styles.uploadArea} onPress={pickAndUpload}>

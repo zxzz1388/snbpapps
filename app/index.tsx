@@ -8,6 +8,7 @@ import {
   Alert,
   Platform,
   KeyboardAvoidingView,
+  Image,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -68,9 +69,11 @@ export default function LoginScreen() {
       >
         <View style={[styles.container, { paddingTop: insets.top + webTopInset + 40, paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 0) + 20 }]}>
           <View style={styles.header}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="school" size={40} color={Colors.primary} />
-            </View>
+            <Image
+              source={require("@/assets/images/logo-attin.jpg")}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
             <Text style={styles.title}>Konsultasi SNBP</Text>
             <Text style={styles.subtitle}>Bimbel Attin</Text>
           </View>
@@ -155,19 +158,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 32,
   },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: Colors.white,
-    justifyContent: "center",
-    alignItems: "center",
+  logoImage: {
+    width: 110,
+    height: 110,
+    borderRadius: 55,
     marginBottom: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
-    elevation: 8,
   },
   title: {
     fontSize: 28,

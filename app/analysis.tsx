@@ -17,6 +17,8 @@ import * as Sharing from "expo-sharing";
 import Colors from "@/constants/colors";
 import { useConsultation, AnalysisResult, JurusanSelection, GradeEntry, Achievement } from "@/lib/consultation-context";
 import { UnivLogo } from "@/components/UnivLogo";
+import { ScreenHeader } from "@/components/ScreenHeader";
+import { ATTIN_LOGO_BASE64 } from "@/lib/logo-base64";
 
 function calculateChance(
   selection: JurusanSelection,
@@ -138,7 +140,7 @@ const bStyles = StyleSheet.create({
 
 export default function AnalysisScreen() {
   const insets = useSafeAreaInsets();
-  const { selections, averageGrade, achievements, studentData, grades } = useConsultation();
+  const { selections, averageGrade, achievements, studentData, grades, resetConsultation } = useConsultation();
   const webTopInset = Platform.OS === "web" ? 67 : 0;
   const webBottomInset = Platform.OS === "web" ? 34 : 0;
 
@@ -204,6 +206,25 @@ export default function AnalysisScreen() {
       `;
     }).join("");
 
+    const strategyRows = results.map((r, idx) => {
+      if (!r) return "";
+      const strategi = r.peluang === "Tinggi"
+        ? "Pertahankan prestasi akademik. Fokus menjaga nilai rapor semester 5 tetap tinggi atau meningkat."
+        : r.peluang === "Sedang"
+        ? "Tingkatkan nilai rapor, ikuti kegiatan ekstrakulikuler/lomba untuk menambah nilai prestasi."
+        : "Pertimbangkan program studi alternatif atau tingkatkan secara signifikan nilai dan prestasi.";
+      return `<tr>
+        <td style="text-align:center;font-weight:600;color:#1B4965;">Pilihan ${r.pilihan}</td>
+        <td>${r.programStudi} - ${r.universitas}</td>
+        <td style="text-align:center;color:${r.peluang === "Tinggi" ? "#10B981" : r.peluang === "Sedang" ? "#F59E0B" : "#EF4444"};font-weight:600;">${r.peluang} (${r.persentase}%)</td>
+        <td>${strategi}</td>
+      </tr>`;
+    }).join("");
+
+    const noteLines = Array.from({ length: 8 }, (_, i) =>
+      `<tr><td colspan="2" style="height:28px;border-bottom:1px solid #D1D5DB;">${i === 0 ? "1. " : i === 1 ? "2. " : i === 2 ? "3. " : ""}&nbsp;</td></tr>`
+    ).join("");
+
     return `
       <!DOCTYPE html>
       <html>
@@ -211,19 +232,26 @@ export default function AnalysisScreen() {
         <meta charset="utf-8">
         <style>
           body { font-family: 'Helvetica', 'Arial', sans-serif; padding: 24px; color: #1A1A2E; font-size: 13px; }
-          h1 { text-align: center; color: #1B4965; font-size: 18px; margin-bottom: 4px; }
-          h2 { color: #1B4965; font-size: 15px; border-bottom: 2px solid #1B4965; padding-bottom: 4px; margin-top: 20px; }
-          .subtitle { text-align: center; color: #6B7280; font-size: 12px; margin-bottom: 20px; }
+          .page-header { text-align: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 3px solid #1B4965; }
+          .logo { width: 80px; height: 80px; border-radius: 40px; object-fit: cover; }
+          h1 { color: #1B4965; font-size: 18px; margin: 8px 0 2px 0; }
+          .subtitle { color: #6B7280; font-size: 12px; margin: 0; }
+          h2 { color: #1B4965; font-size: 14px; border-bottom: 2px solid #1B4965; padding-bottom: 4px; margin-top: 20px; }
           table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-          th, td { border: 1px solid #E5E7EB; padding: 6px 8px; text-align: left; font-size: 12px; }
+          th, td { border: 1px solid #E5E7EB; padding: 6px 8px; text-align: left; font-size: 11px; }
           th { background-color: #1B4965; color: white; }
-          .info-table td { border: none; padding: 4px 8px; }
-          .info-table td:first-child { font-weight: 600; width: 40%; color: #6B7280; }
+          .info-table td { border: none; padding: 3px 8px; }
+          .info-table td:first-child { font-weight: 600; width: 35%; color: #6B7280; }
+          .strategy-section { page-break-inside: avoid; }
+          .note-table td { border: none; border-bottom: 1px solid #E5E7EB; height: 26px; }
         </style>
       </head>
       <body>
-        <h1>HASIL KONSULTASI SNBP</h1>
-        <p class="subtitle">BIMBEL ATTIN</p>
+        <div class="page-header">
+          <img class="logo" src="${ATTIN_LOGO_BASE64}" />
+          <h1>HASIL KONSULTASI SNBP</h1>
+          <p class="subtitle">BIMBEL ATTIN &nbsp;|&nbsp; ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
+        </div>
 
         <h2>Data Siswa</h2>
         <table class="info-table">
@@ -251,9 +279,30 @@ export default function AnalysisScreen() {
         <h2>Analisis Peluang SNBP</h2>
         ${analysisCards || '<p>Belum ada pilihan jurusan</p>'}
 
-        <p style="text-align:center;color:#9CA3AF;font-size:10px;margin-top:30px;">
-          Dokumen ini digenerate oleh Aplikasi Konsultasi SNBP - Bimbel Attin<br/>
-          Tanggal: ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+        <div class="strategy-section">
+          <h2>&#128221; Catatan Strategi</h2>
+          <table style="margin-bottom:12px;">
+            <thead>
+              <tr>
+                <th style="width:10%;">Pilihan</th>
+                <th style="width:30%;">Program Studi</th>
+                <th style="width:15%;">Peluang</th>
+                <th style="width:45%;">Rekomendasi Strategi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${strategyRows || '<tr><td colspan="4" style="text-align:center;">Belum ada pilihan</td></tr>'}
+            </tbody>
+          </table>
+
+          <p style="font-weight:600;color:#1B4965;margin-bottom:6px;font-size:12px;">Catatan Tambahan Konselor:</p>
+          <table class="note-table" style="width:100%;border-collapse:collapse;">
+            ${noteLines}
+          </table>
+        </div>
+
+        <p style="text-align:center;color:#9CA3AF;font-size:10px;margin-top:24px;">
+          Dokumen digenerate oleh Aplikasi Konsultasi SNBP - Bimbel Attin
         </p>
       </body>
       </html>
@@ -298,21 +347,32 @@ export default function AnalysisScreen() {
     );
   };
 
+  const handleNewConsultation = () => {
+    const doReset = () => {
+      resetConsultation();
+      router.replace("/student");
+    };
+    if (Platform.OS === "web") {
+      doReset();
+    } else {
+      Alert.alert(
+        "Konsultasi Baru",
+        "Semua data konsultasi akan direset. Data master Excel tetap tersimpan. Lanjutkan?",
+        [
+          { text: "Batal", style: "cancel" },
+          { text: "Ya, Mulai Baru", style: "destructive", onPress: doReset },
+        ]
+      );
+    }
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={Colors.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Analisis Peluang</Text>
-        <View style={styles.stepBadge}>
-          <Text style={styles.stepText}>5/5</Text>
-        </View>
-      </View>
+      <ScreenHeader title="Analisis Peluang" step="5/5" />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + webBottomInset + 100 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + webBottomInset + 160 }]}
         showsVerticalScrollIndicator={false}
       >
         {!hasResults ? (
@@ -372,19 +432,28 @@ export default function AnalysisScreen() {
       {hasResults && (
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + webBottomInset + 12 }]}>
           <Pressable
-            style={({ pressed }) => [styles.exportBtn, styles.printBtn, pressed && { opacity: 0.9 }]}
-            onPress={handlePrint}
+            style={({ pressed }) => [styles.newConsultBtn, pressed && { opacity: 0.9 }]}
+            onPress={handleNewConsultation}
           >
-            <Feather name="printer" size={18} color={Colors.primary} />
-            <Text style={styles.printBtnText}>Print</Text>
+            <Ionicons name="refresh-outline" size={18} color={Colors.white} />
+            <Text style={styles.newConsultBtnText}>Konsultasi Baru</Text>
           </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.exportBtn, styles.pdfBtn, pressed && { opacity: 0.9 }]}
-            onPress={handleExportPDF}
-          >
-            <Feather name="download" size={18} color={Colors.white} />
-            <Text style={styles.pdfBtnText}>Export PDF</Text>
-          </Pressable>
+          <View style={styles.exportRow}>
+            <Pressable
+              style={({ pressed }) => [styles.exportBtn, styles.printBtn, pressed && { opacity: 0.9 }]}
+              onPress={handlePrint}
+            >
+              <Feather name="printer" size={18} color={Colors.primary} />
+              <Text style={styles.printBtnText}>Print</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.exportBtn, styles.pdfBtn, pressed && { opacity: 0.9 }]}
+              onPress={handleExportPDF}
+            >
+              <Feather name="download" size={18} color={Colors.white} />
+              <Text style={styles.pdfBtnText}>Export PDF</Text>
+            </Pressable>
+          </View>
         </View>
       )}
     </View>
@@ -437,10 +506,16 @@ const styles = StyleSheet.create({
   bottomBar: {
     position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: Colors.white,
     borderTopWidth: 1, borderTopColor: Colors.borderLight, paddingHorizontal: 20, paddingTop: 12,
-    flexDirection: "row", gap: 10,
+    flexDirection: "column", gap: 8,
   },
+  newConsultBtn: {
+    flexDirection: "row", backgroundColor: Colors.secondary, borderRadius: 12, paddingVertical: 13,
+    alignItems: "center", justifyContent: "center", gap: 8,
+  },
+  newConsultBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: Colors.white },
+  exportRow: { flexDirection: "row", gap: 10 },
   exportBtn: {
-    flex: 1, flexDirection: "row", borderRadius: 12, paddingVertical: 14,
+    flex: 1, flexDirection: "row", borderRadius: 12, paddingVertical: 13,
     alignItems: "center", justifyContent: "center", gap: 8,
   },
   printBtn: { backgroundColor: Colors.primary + "12", borderWidth: 1, borderColor: Colors.primary + "30" },

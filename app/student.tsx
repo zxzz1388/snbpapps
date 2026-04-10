@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useConsultation, StudentData } from "@/lib/consultation-context";
+import { ScreenHeader } from "@/components/ScreenHeader";
 
 const AKREDITASI_OPTIONS = ["A", "B", "C"];
 const TIPE_OPTIONS = ["SMA", "MA", "SMK"];
@@ -111,15 +112,7 @@ export default function StudentScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={Colors.text} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Data Siswa</Text>
-        <View style={styles.stepBadge}>
-          <Text style={styles.stepText}>1/5</Text>
-        </View>
-      </View>
+      <ScreenHeader title="Data Siswa" step="1/5" />
 
       <ScrollView
         style={styles.scroll}
