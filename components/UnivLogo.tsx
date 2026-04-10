@@ -1,18 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, Image, StyleSheet, ActivityIndicator } from "react-native";
-import { useQuery } from "@tanstack/react-query";
-import { getApiUrl } from "@/lib/query-client";
-import { fetch } from "expo/fetch";
-
-async function fetchLogoUrl(name: string): Promise<string | null> {
-  const base = getApiUrl();
-  const url = new URL("/api/univ-logo", base);
-  url.searchParams.set("name", name);
-  const res = await fetch(url.toString());
-  if (!res.ok) return null;
-  const json: any = await res.json();
-  return json.url ?? null;
-}
+import { View, Text, Image, StyleSheet } from "react-native";
+import { getUnivLogoUrl } from "@/lib/univ-logos";
 
 function getInitials(name: string): string {
   const words = name.trim().split(/\s+/);
@@ -45,46 +33,46 @@ interface UnivLogoProps {
 
 export function UnivLogo({ name, size = 44 }: UnivLogoProps) {
   const [imgError, setImgError] = useState(false);
+  const logoUrl = getUnivLogoUrl(name);
+  const showImage = !!logoUrl && !imgError;
   const color = getColorForName(name);
   const initials = getInitials(name);
 
-  const { data: logoUrl, isLoading } = useQuery<string | null>({
-    queryKey: ["univ-logo", name],
-    queryFn: () => fetchLogoUrl(name),
-    staleTime: Infinity,
-    retry: 1,
-  });
-
-  const showImage = !imgError && !!logoUrl;
+  if (showImage) {
+    return (
+      <View
+        style={[
+          styles.circle,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: "#fff",
+            borderWidth: 1,
+            borderColor: "#E5E7EB",
+          },
+        ]}
+      >
+        <Image
+          source={{ uri: logoUrl! }}
+          style={{ width: size * 0.78, height: size * 0.78 }}
+          resizeMode="contain"
+          onError={() => setImgError(true)}
+        />
+      </View>
+    );
+  }
 
   return (
     <View
       style={[
         styles.circle,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: showImage ? "#fff" : color,
-          borderWidth: showImage ? 1 : 0,
-          borderColor: "#E5E7EB",
-        },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: color },
       ]}
     >
-      {isLoading ? (
-        <ActivityIndicator size="small" color={color} />
-      ) : showImage ? (
-        <Image
-          source={{ uri: logoUrl! }}
-          style={{ width: size * 0.75, height: size * 0.75 }}
-          resizeMode="contain"
-          onError={() => setImgError(true)}
-        />
-      ) : (
-        <Text style={[styles.text, { fontSize: initials.length > 2 ? size * 0.28 : size * 0.34 }]}>
-          {initials}
-        </Text>
-      )}
+      <Text style={[styles.text, { fontSize: initials.length > 2 ? size * 0.28 : size * 0.34 }]}>
+        {initials}
+      </Text>
     </View>
   );
 }
