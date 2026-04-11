@@ -3,7 +3,13 @@ import { createServer, type Server } from "node:http";
 import * as XLSX from "xlsx";
 
 
+let _lastUnivNames: string[] = [];
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.get("/api/debug-univs", (_req, res) => {
+    res.json({ univs: _lastUnivNames.sort(), count: _lastUnivNames.length });
+  });
+
   app.post("/api/upload-excel", (req, res) => {
     try {
       const { data, filename } = req.body;
@@ -63,6 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         passingGrade: passingGradeKey ? (Number(row[passingGradeKey]) || 0) : 0,
       })).filter(item => item.programStudi && item.universitas);
 
+      _lastUnivNames = [...new Set(parsed.map(p => p.universitas))];
       console.log(`Parsed ${parsed.length} program studi from ${filename}`);
 
       return res.json({ data: parsed, count: parsed.length });

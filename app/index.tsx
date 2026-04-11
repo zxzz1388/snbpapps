@@ -74,7 +74,7 @@ export default function LoginScreen() {
               style={styles.logoImage}
               resizeMode="contain"
             />
-            <Text style={styles.title}>Konsultasi SNBP</Text>
+            <Text style={styles.title}>Konsultasi (SNBP)</Text>
             <Text style={styles.subtitle}>Bimbel Attin</Text>
           </View>
 
