@@ -188,149 +188,343 @@ export default function AnalysisScreen() {
     return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100;
   };
 
+  // ── PDF / Print HTML Generator ─────────────────────────────────────────────
   const generateHTML = () => {
-    const gradesRows = grades.map((g, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td>${g.mataPelajaran}</td>
-        <td>${g.semester1 || '-'}</td>
-        <td>${g.semester2 || '-'}</td>
-        <td>${g.semester3 || '-'}</td>
-        <td>${g.semester4 || '-'}</td>
-        <td>${g.semester5 || '-'}</td>
-        <td><strong>${getRowAvg(g)}</strong></td>
-      </tr>
-    `).join("");
+    const tanggalCetak = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    const noDokumen = "ATT/SNBP/" + new Date().getFullYear() + "/" + String(Date.now()).slice(-6);
 
-    const achievementsRows = achievements.map((a, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td>${a.namaPrestasi}</td>
-        <td>${a.tingkat}</td>
-        <td>${a.juara}</td>
-      </tr>
-    `).join("");
+    const gradesRows = grades.map((g, i) => (
+      "<tr style=\"background:" + (i % 2 === 0 ? "#F8FAFC" : "#FFFFFF") + ";\">" +
+      "<td style=\"text-align:center;\">" + (i + 1) + "</td>" +
+      "<td>" + g.mataPelajaran + "</td>" +
+      "<td style=\"text-align:center;\">" + (g.semester1 || "-") + "</td>" +
+      "<td style=\"text-align:center;\">" + (g.semester2 || "-") + "</td>" +
+      "<td style=\"text-align:center;\">" + (g.semester3 || "-") + "</td>" +
+      "<td style=\"text-align:center;\">" + (g.semester4 || "-") + "</td>" +
+      "<td style=\"text-align:center;\">" + (g.semester5 || "-") + "</td>" +
+      "<td style=\"text-align:center;font-weight:700;color:#1B4965;\">" + getRowAvg(g) + "</td>" +
+      "</tr>"
+    )).join("");
 
-    const analysisCards = results.map((r, idx) => {
+    const achievementsRows = achievements.length > 0
+      ? achievements.map((a, i) => (
+          "<tr style=\"background:" + (i % 2 === 0 ? "#F8FAFC" : "#FFFFFF") + ";\">" +
+          "<td style=\"text-align:center;\">" + (i + 1) + "</td>" +
+          "<td>" + a.namaPrestasi + "</td>" +
+          "<td style=\"text-align:center;\">" + a.tingkat + "</td>" +
+          "<td style=\"text-align:center;\">" + a.juara + "</td>" +
+          "</tr>"
+        )).join("")
+      : "<tr><td colspan=\"4\" style=\"text-align:center;color:#9CA3AF;font-style:italic;padding:12px;\">Tidak ada prestasi yang dicatat</td></tr>";
+
+    const analysisRows = results.map((r) => {
       if (!r) return "";
-      const color = r.peluang === "Tinggi" ? "#10B981" : r.peluang === "Sedang" ? "#F59E0B" : "#EF4444";
-      return `
-        <div style="border:2px solid ${color};border-radius:12px;padding:16px;margin-bottom:16px;">
-          <h3 style="color:${color};margin:0 0 8px 0;">Pilihan ${r.pilihan}: ${r.peluang} (${r.persentase}%)</h3>
-          <p style="margin:4px 0;"><strong>Universitas:</strong> ${r.universitas}</p>
-          <p style="margin:4px 0;"><strong>Program Studi:</strong> ${r.programStudi}</p>
-          <table style="width:100%;margin-top:10px;font-size:12px;">
-            <tr><td>Skor Nilai Rapor</td><td style="text-align:right;">${r.details.nilaiScore}/30</td></tr>
-            <tr><td>Skor Daya Tampung</td><td style="text-align:right;">${r.details.dayaTampungScore}/15</td></tr>
-            <tr><td>Skor Rasio Peminat</td><td style="text-align:right;">${r.details.peminatScore}/20</td></tr>
-            <tr><td>Skor Prestasi</td><td style="text-align:right;">${r.details.prestasiScore}/20</td></tr>
-            <tr><td>Skor Akreditasi</td><td style="text-align:right;">${r.details.akreditasiScore}/15</td></tr>
-          </table>
-        </div>
-      `;
+      const pc = r.peluang === "Tinggi" ? "#059669" : r.peluang === "Sedang" ? "#D97706" : "#DC2626";
+      const pb = r.peluang === "Tinggi" ? "#ECFDF5" : r.peluang === "Sedang" ? "#FFFBEB" : "#FEF2F2";
+      const totalSkor = r.details.nilaiScore + r.details.dayaTampungScore + r.details.peminatScore + r.details.prestasiScore + r.details.akreditasiScore - r.details.crossJurusanPenalty;
+      const progressBar = "<div style=\"background:#E5E7EB;border-radius:3px;height:6px;width:100%;margin-top:5px;\"><div style=\"background:" + pc + ";border-radius:3px;height:6px;width:" + r.persentase + "%;\"></div></div>";
+      const crossNote = r.crossJurusan ? "<div style=\"font-size:9px;color:#DC2626;margin-top:2px;\">&#9888; Lintas jurusan (-" + r.details.crossJurusanPenalty + " poin)</div>" : "";
+      return (
+        "<tr>" +
+        "<td style=\"text-align:center;font-weight:700;color:#1B4965;font-size:13px;\">Pilihan " + r.pilihan + "</td>" +
+        "<td><div style=\"font-weight:700;font-size:12px;color:#111827;\">" + r.programStudi + "</div><div style=\"font-size:10px;color:#6B7280;margin-top:2px;\">" + r.universitas + "</div></td>" +
+        "<td style=\"text-align:center;\">" +
+          "<div style=\"background:" + pb + ";border:1.5px solid " + pc + ";border-radius:20px;padding:5px 10px;display:inline-block;\">" +
+            "<span style=\"font-weight:700;font-size:16px;color:" + pc + ";\">" + r.persentase + "%</span><br>" +
+            "<span style=\"font-size:10px;color:" + pc + ";font-weight:600;\">" + r.peluang + "</span>" +
+          "</div>" +
+          crossNote +
+        "</td>" +
+        "<td>" +
+          "<table style=\"width:100%;border:none;margin:0;\">" +
+            "<tr><td style=\"border:none;padding:2px 0;font-size:10px;color:#374151;\">Nilai Rapor</td><td style=\"border:none;padding:2px 0;font-size:10px;text-align:right;color:#1B4965;font-weight:600;\">" + r.details.nilaiScore + "/30</td></tr>" +
+            "<tr><td style=\"border:none;padding:2px 0;font-size:10px;color:#374151;\">Daya Tampung</td><td style=\"border:none;padding:2px 0;font-size:10px;text-align:right;color:#1B4965;font-weight:600;\">" + r.details.dayaTampungScore + "/15</td></tr>" +
+            "<tr><td style=\"border:none;padding:2px 0;font-size:10px;color:#374151;\">Rasio Peminat</td><td style=\"border:none;padding:2px 0;font-size:10px;text-align:right;color:#1B4965;font-weight:600;\">" + r.details.peminatScore + "/20</td></tr>" +
+            "<tr><td style=\"border:none;padding:2px 0;font-size:10px;color:#374151;\">Prestasi</td><td style=\"border:none;padding:2px 0;font-size:10px;text-align:right;color:#1B4965;font-weight:600;\">" + r.details.prestasiScore + "/20</td></tr>" +
+            "<tr><td style=\"border:none;padding:2px 0;font-size:10px;color:#374151;\">Akreditasi</td><td style=\"border:none;padding:2px 0;font-size:10px;text-align:right;color:#1B4965;font-weight:600;\">" + r.details.akreditasiScore + "/15</td></tr>" +
+            "<tr style=\"border-top:1px solid #E5E7EB;\"><td style=\"border:none;padding:3px 0 0 0;font-size:10px;font-weight:700;color:#111827;\">Total Skor</td><td style=\"border:none;padding:3px 0 0 0;font-size:10px;text-align:right;font-weight:700;color:#1B4965;\">" + totalSkor + "/100</td></tr>" +
+          "</table>" +
+          progressBar +
+        "</td>" +
+        "</tr>"
+      );
     }).join("");
 
-    const strategyRows = results.map((r, idx) => {
+    const strategyRows = results.map((r) => {
       if (!r) return "";
-      const strategi = r.peluang === "Tinggi"
-        ? "Pertahankan prestasi akademik. Fokus menjaga nilai rapor semester 5 tetap tinggi atau meningkat."
+      const strat = r.peluang === "Tinggi"
+        ? "Pertahankan prestasi akademik. Jaga nilai rapor semester 5 tetap tinggi atau meningkat. Pastikan tidak ada penurunan signifikan pada mata pelajaran utama."
         : r.peluang === "Sedang"
-        ? "Tingkatkan nilai rapor, ikuti kegiatan ekstrakulikuler/lomba untuk menambah nilai prestasi."
-        : "Pertimbangkan program studi alternatif atau tingkatkan secara signifikan nilai dan prestasi.";
-      return `<tr>
-        <td style="text-align:center;font-weight:600;color:#1B4965;">Pilihan ${r.pilihan}</td>
-        <td>${r.programStudi} - ${r.universitas}</td>
-        <td style="text-align:center;color:${r.peluang === "Tinggi" ? "#10B981" : r.peluang === "Sedang" ? "#F59E0B" : "#EF4444"};font-weight:600;">${r.peluang} (${r.persentase}%)</td>
-        <td>${strategi}</td>
-      </tr>`;
+        ? "Tingkatkan nilai rapor jika masih memungkinkan. Tambah kegiatan lomba atau olimpiade sains untuk meningkatkan skor prestasi dan daya saing."
+        : "Pertimbangkan program studi dengan rasio peminat lebih rendah, atau tingkatkan nilai rapor dan prestasi secara signifikan sebelum pendaftaran.";
+      const pc = r.peluang === "Tinggi" ? "#059669" : r.peluang === "Sedang" ? "#D97706" : "#DC2626";
+      return (
+        "<tr>" +
+        "<td style=\"text-align:center;font-weight:700;color:#1B4965;\">Pilihan " + r.pilihan + "</td>" +
+        "<td><div style=\"font-weight:600;font-size:11px;\">" + r.programStudi + "</div><div style=\"font-size:10px;color:#6B7280;margin-top:2px;\">" + r.universitas + "</div></td>" +
+        "<td style=\"text-align:center;font-weight:700;color:" + pc + ";\">" + r.peluang + "<br><span style=\"font-size:10px;\">(" + r.persentase + "%)</span></td>" +
+        "<td style=\"font-size:10.5px;line-height:1.55;\">" + strat + "</td>" +
+        "</tr>"
+      );
     }).join("");
 
-    const noteLines = Array.from({ length: 8 }, (_, i) =>
-      `<tr><td colspan="2" style="height:28px;border-bottom:1px solid #D1D5DB;">${i === 0 ? "1. " : i === 1 ? "2. " : i === 2 ? "3. " : ""}&nbsp;</td></tr>`
+    const noteLines = [1, 2, 3, 4, 5, 6].map(n =>
+      "<div style=\"border-bottom:1px solid #CBD5E1;height:28px;padding-top:5px;font-size:11px;color:#9CA3AF;\">" + n + ".&nbsp;</div>"
     ).join("");
 
-    return `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-        <style>
-          body { font-family: 'Helvetica', 'Arial', sans-serif; padding: 24px; color: #1A1A2E; font-size: 13px; }
-          .page-header { text-align: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 3px solid #1B4965; }
-          .logo { width: 80px; height: 80px; border-radius: 40px; object-fit: cover; }
-          h1 { color: #1B4965; font-size: 18px; margin: 8px 0 2px 0; }
-          .subtitle { color: #6B7280; font-size: 12px; margin: 0; }
-          h2 { color: #1B4965; font-size: 14px; border-bottom: 2px solid #1B4965; padding-bottom: 4px; margin-top: 20px; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-          th, td { border: 1px solid #E5E7EB; padding: 6px 8px; text-align: left; font-size: 11px; }
-          th { background-color: #1B4965; color: white; }
-          .info-table td { border: none; padding: 3px 8px; }
-          .info-table td:first-child { font-weight: 600; width: 35%; color: #6B7280; }
-          .strategy-section { page-break-inside: avoid; }
-          .note-table td { border: none; border-bottom: 1px solid #E5E7EB; height: 26px; }
-        </style>
-      </head>
-      <body>
-        <div class="page-header">
-          <img class="logo" src="${ATTIN_LOGO_BASE64}" />
-          <h1>HASIL KONSULTASI SNBP</h1>
-          <p class="subtitle">BIMBEL ATTIN &nbsp;|&nbsp; ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
-        </div>
+    return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Konsultasi SNBP - Bimbel Attin</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  @page { margin: 15mm 14mm 20mm 14mm; size: A4; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1F2937; font-size: 11px; line-height: 1.45; background: #fff; }
 
-        <h2>Data Siswa</h2>
-        <table class="info-table">
-          <tr><td>Nama</td><td>${studentData.nama || '-'}</td></tr>
-          <tr><td>Asal Sekolah</td><td>${studentData.asalSekolah || '-'}</td></tr>
-          <tr><td>Akreditasi</td><td>${studentData.akreditasi || '-'}</td></tr>
-          <tr><td>Tipe Sekolah</td><td>${studentData.tipeSekolah || '-'}</td></tr>
-          <tr><td>Jurusan</td><td>${studentData.jurusanSekolah || '-'}</td></tr>
-        </table>
+  /* HEADER */
+  .doc-header { background: linear-gradient(135deg, #0A2E45 0%, #1B4965 55%, #2878A0 100%); color: #fff; padding: 18px 22px 15px; margin-bottom: 16px; display: flex; align-items: center; gap: 18px; border-radius: 0 0 10px 10px; }
+  .header-logo { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,0.30); flex-shrink: 0; }
+  .header-body { flex: 1; }
+  .header-tagline { font-size: 8.5px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.65); margin-bottom: 3px; }
+  .header-name { font-size: 22px; font-weight: 900; letter-spacing: 0.3px; line-height: 1.1; }
+  .header-desc { font-size: 9.5px; color: rgba(255,255,255,0.80); margin-top: 4px; }
+  .header-meta { text-align: right; font-size: 9px; color: rgba(255,255,255,0.65); line-height: 2; }
+  .header-meta strong { color: #fff; font-size: 10px; display: block; }
+  .doc-number-badge { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 4px; padding: 2px 8px; font-size: 8.5px; letter-spacing: 0.5px; color: #fff; margin-top: 2px; }
 
-        <h2>Nilai Rapor (Rata-rata: ${averageGrade.toFixed(2)})</h2>
-        <table>
-          <thead>
-            <tr><th>No</th><th>Mata Pelajaran</th><th>Sem 1</th><th>Sem 2</th><th>Sem 3</th><th>Sem 4</th><th>Sem 5</th><th>Avg</th></tr>
-          </thead>
-          <tbody>${gradesRows || '<tr><td colspan="8" style="text-align:center;">Belum ada data</td></tr>'}</tbody>
-        </table>
+  /* SECTION TITLE */
+  .section-title { font-size: 10.5px; font-weight: 800; color: #fff; background: #1B4965; padding: 6px 13px; border-radius: 5px; margin: 14px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px; }
 
-        <h2>Prestasi</h2>
-        <table>
-          <thead><tr><th>No</th><th>Nama Prestasi</th><th>Tingkat</th><th>Juara</th></tr></thead>
-          <tbody>${achievementsRows || '<tr><td colspan="4" style="text-align:center;">Belum ada data</td></tr>'}</tbody>
-        </table>
+  /* IDENTITY CARD */
+  .id-card { background: linear-gradient(to right, #F0F7FC, #EBF4FA); border: 1.5px solid #B8D9ED; border-radius: 8px; padding: 13px 16px; margin-bottom: 14px; display: flex; gap: 20px; }
+  .id-col { flex: 1; }
+  .id-row { display: flex; margin-bottom: 5px; }
+  .id-lbl { font-size: 9.5px; color: #6B7280; width: 105px; flex-shrink: 0; }
+  .id-sep { color: #9CA3AF; margin-right: 6px; }
+  .id-val { font-size: 10.5px; font-weight: 700; color: #111827; }
+  .avg-chip { background: #1B4965; color: #fff; border-radius: 8px; padding: 5px 10px; text-align: center; }
+  .avg-chip-num { font-size: 20px; font-weight: 900; }
+  .avg-chip-lbl { font-size: 8px; color: rgba(255,255,255,0.75); }
 
-        <h2>Analisis Peluang SNBP</h2>
-        ${analysisCards || '<p>Belum ada pilihan jurusan</p>'}
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
+  th { background: #1B4965; color: #fff; padding: 7px 8px; font-size: 9.5px; font-weight: 700; text-align: left; letter-spacing: 0.3px; }
+  td { border: 1px solid #E5E7EB; padding: 6px 8px; font-size: 10.5px; vertical-align: middle; }
+  .analysis-table td { vertical-align: middle; }
 
-        <div class="strategy-section">
-          <h2>&#128221; Catatan Strategi</h2>
-          <table style="margin-bottom:12px;">
-            <thead>
-              <tr>
-                <th style="width:10%;">Pilihan</th>
-                <th style="width:30%;">Program Studi</th>
-                <th style="width:15%;">Peluang</th>
-                <th style="width:45%;">Rekomendasi Strategi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${strategyRows || '<tr><td colspan="4" style="text-align:center;">Belum ada pilihan</td></tr>'}
-            </tbody>
-          </table>
+  /* SIGNATURE SECTION */
+  .sig-wrapper { margin-top: 22px; border-top: 2px solid #1B4965; padding-top: 14px; page-break-inside: avoid; }
+  .sig-heading { font-size: 10.5px; font-weight: 800; color: #1B4965; text-align: center; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; }
+  .sig-row { display: flex; gap: 16px; }
+  .sig-box { flex: 1; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 13px 14px 12px; text-align: center; background: #F8FAFC; }
+  .sig-box-title { font-size: 9.5px; font-weight: 800; color: #1B4965; text-transform: uppercase; letter-spacing: 0.5px; }
+  .sig-box-role { font-size: 8.5px; color: #6B7280; margin-top: 2px; margin-bottom: 8px; }
+  .sig-box-city { font-size: 9px; color: #374151; margin-bottom: 58px; }
+  .sig-stamp { width: 52px; height: 52px; border: 2px dashed #CBD5E1; border-radius: 50%; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; background: #EFF6FF; }
+  .sig-stamp-text { font-size: 7px; color: #93C5FD; text-align: center; line-height: 1.3; }
+  .sig-line { border-top: 1.5px solid #374151; padding-top: 5px; font-size: 10px; font-weight: 700; color: #111827; }
+  .sig-line-sub { font-size: 8.5px; color: #6B7280; margin-top: 2px; }
 
-          <p style="font-weight:600;color:#1B4965;margin-bottom:6px;font-size:12px;">Catatan Tambahan Konselor:</p>
-          <table class="note-table" style="width:100%;border-collapse:collapse;">
-            ${noteLines}
-          </table>
-        </div>
+  /* CONFIDENTIAL STRIP */
+  .confidential { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 5px; padding: 5px 12px; font-size: 9px; color: #DC2626; font-weight: 700; letter-spacing: 1px; text-align: center; margin: 14px 0 0; }
 
-        <p style="text-align:center;color:#9CA3AF;font-size:10px;margin-top:24px;">
-          Dokumen digenerate oleh Aplikasi Konsultasi SNBP - Bimbel Attin
-        </p>
-      </body>
-      </html>
-    `;
+  /* FOOTER */
+  .doc-footer { margin-top: 16px; border-top: 1px solid #E5E7EB; padding-top: 8px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .footer-left { font-size: 8px; color: #9CA3AF; line-height: 1.7; }
+  .footer-badge { display: inline-block; background: #1B4965; color: #fff; font-size: 7px; font-weight: 700; padding: 2px 7px; border-radius: 3px; letter-spacing: 0.5px; margin-bottom: 2px; }
+  .footer-right { font-size: 8px; color: #9CA3AF; text-align: right; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ══════════════════════════════════════════════════════ -->
+<div class="doc-header">
+  <img class="header-logo" src="${ATTIN_LOGO_BASE64}" />
+  <div class="header-body">
+    <div class="header-tagline">Lembaga Bimbingan Belajar</div>
+    <div class="header-name">BIMBEL ATTIN</div>
+    <div class="header-desc">Laporan Analisis Peluang Penerimaan Mahasiswa Baru</div>
+    <div class="header-desc" style="margin-top:1px;">Seleksi Nasional Berdasarkan Prestasi (SNBP) &bull; Tahun ${new Date().getFullYear()}</div>
+  </div>
+  <div class="header-meta">
+    <span>Nomor Dokumen</span>
+    <strong>${noDokumen}</strong>
+    <span style="margin-top:4px;display:block;">Tanggal Cetak</span>
+    <strong>${tanggalCetak}</strong>
+    <span class="doc-number-badge">DOKUMEN RESMI</span>
+  </div>
+</div>
+
+<!-- ═══ IDENTITAS SISWA ════════════════════════════════════════════ -->
+<div class="section-title">&#9998;&nbsp; Identitas Siswa</div>
+<div class="id-card">
+  <div class="id-col">
+    <div class="id-row">
+      <span class="id-lbl">Nama Lengkap</span><span class="id-sep">:</span>
+      <span class="id-val">${studentData.nama || "-"}</span>
+    </div>
+    <div class="id-row">
+      <span class="id-lbl">Asal Sekolah</span><span class="id-sep">:</span>
+      <span class="id-val">${studentData.asalSekolah || "-"}</span>
+    </div>
+    <div class="id-row">
+      <span class="id-lbl">Jurusan</span><span class="id-sep">:</span>
+      <span class="id-val">${studentData.jurusanSekolah || "-"}</span>
+    </div>
+  </div>
+  <div class="id-col">
+    <div class="id-row">
+      <span class="id-lbl">Akreditasi Sekolah</span><span class="id-sep">:</span>
+      <span class="id-val">${studentData.akreditasi || "-"}</span>
+    </div>
+    <div class="id-row">
+      <span class="id-lbl">Tipe Sekolah</span><span class="id-sep">:</span>
+      <span class="id-val">${studentData.tipeSekolah || "-"}</span>
+    </div>
+  </div>
+  <div style="flex-shrink:0;align-self:center;">
+    <div class="avg-chip">
+      <div class="avg-chip-num">${averageGrade.toFixed(2)}</div>
+      <div class="avg-chip-lbl">RATA-RATA RAPOR</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ NILAI RAPOR ════════════════════════════════════════════════ -->
+<div class="section-title">&#128218;&nbsp; Rekap Nilai Rapor Semester 1 &ndash; 5</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:4%;text-align:center;">No</th>
+      <th style="width:32%;">Mata Pelajaran</th>
+      <th style="width:9%;text-align:center;">Sem 1</th>
+      <th style="width:9%;text-align:center;">Sem 2</th>
+      <th style="width:9%;text-align:center;">Sem 3</th>
+      <th style="width:9%;text-align:center;">Sem 4</th>
+      <th style="width:9%;text-align:center;">Sem 5</th>
+      <th style="width:11%;text-align:center;background:#0A2E45;">Rata-rata</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${gradesRows || "<tr><td colspan=\"8\" style=\"text-align:center;color:#9CA3AF;padding:12px;font-style:italic;\">Belum ada data nilai</td></tr>"}
+  </tbody>
+</table>
+
+<!-- ═══ PRESTASI ═══════════════════════════════════════════════════ -->
+<div class="section-title">&#127942;&nbsp; Prestasi &amp; Penghargaan</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:5%;text-align:center;">No</th>
+      <th style="width:52%;">Nama Prestasi / Kompetisi</th>
+      <th style="width:22%;text-align:center;">Tingkat</th>
+      <th style="width:21%;text-align:center;">Peringkat</th>
+    </tr>
+  </thead>
+  <tbody>${achievementsRows}</tbody>
+</table>
+
+<!-- ═══ ANALISIS PELUANG ═══════════════════════════════════════════ -->
+<div class="section-title">&#128200;&nbsp; Analisis Peluang Penerimaan SNBP</div>
+<table class="analysis-table">
+  <thead>
+    <tr>
+      <th style="width:8%;text-align:center;">Pilihan</th>
+      <th style="width:26%;">Program Studi &amp; Universitas</th>
+      <th style="width:14%;text-align:center;">Peluang</th>
+      <th style="width:52%;">Rincian Skor Penilaian</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${analysisRows || "<tr><td colspan=\"4\" style=\"text-align:center;color:#9CA3AF;padding:12px;font-style:italic;\">Belum ada pilihan jurusan</td></tr>"}
+  </tbody>
+</table>
+
+<!-- ═══ STRATEGI ════════════════════════════════════════════════════ -->
+<div class="section-title">&#128221;&nbsp; Rekomendasi Strategi</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:8%;text-align:center;">Pilihan</th>
+      <th style="width:28%;">Program Studi</th>
+      <th style="width:12%;text-align:center;">Kategori</th>
+      <th style="width:52%;">Rekomendasi Tindakan</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${strategyRows || "<tr><td colspan=\"4\" style=\"text-align:center;color:#9CA3AF;padding:12px;\">Belum ada pilihan</td></tr>"}
+  </tbody>
+</table>
+
+<!-- ═══ CATATAN KONSELOR ════════════════════════════════════════════ -->
+<div class="section-title">&#128172;&nbsp; Catatan &amp; Arahan Konselor</div>
+<div style="border:1.5px solid #CBD5E1;border-radius:7px;padding:12px 16px 6px;background:#FAFBFC;">
+  ${noteLines}
+</div>
+
+<!-- ═══ TANDA TANGAN ════════════════════════════════════════════════ -->
+<div class="sig-wrapper">
+  <div class="sig-heading">Lembar Persetujuan &amp; Pengesahan Konsultasi</div>
+  <div class="sig-row">
+
+    <!-- Siswa / Wali -->
+    <div class="sig-box">
+      <div class="sig-box-title">Siswa / Wali Murid</div>
+      <div class="sig-box-role">Menyatakan data yang tercantum adalah benar</div>
+      <div class="sig-box-city">....................., ${tanggalCetak}</div>
+      <div class="sig-line">
+        ${studentData.nama ? studentData.nama : ".................................."}
+        <div class="sig-line-sub">Nama Terang &amp; Tanda Tangan</div>
+      </div>
+    </div>
+
+    <!-- Konselor -->
+    <div class="sig-box">
+      <div class="sig-box-title">Konselor Bimbel Attin</div>
+      <div class="sig-box-role">Telah melakukan sesi konsultasi &amp; verifikasi data</div>
+      <div class="sig-box-city">....................., ${tanggalCetak}</div>
+      <div class="sig-stamp"><div class="sig-stamp-text">Stempel<br>Bimbel<br>Attin</div></div>
+      <div class="sig-line">
+        ..................................
+        <div class="sig-line-sub">Nama Terang &amp; Tanda Tangan</div>
+      </div>
+    </div>
+
+    <!-- Kepala Lembaga -->
+    <div class="sig-box">
+      <div class="sig-box-title">Kepala Bimbel Attin</div>
+      <div class="sig-box-role">Mengetahui &amp; menyetujui hasil konsultasi</div>
+      <div class="sig-box-city">....................., ${tanggalCetak}</div>
+      <div class="sig-stamp"><div class="sig-stamp-text">Stempel<br>Resmi</div></div>
+      <div class="sig-line">
+        ..................................
+        <div class="sig-line-sub">Nama Terang &amp; Tanda Tangan</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="confidential">&#128274;&nbsp; RAHASIA &mdash; DOKUMEN INI HANYA UNTUK KEPERLUAN KONSULTASI INTERNAL BIMBEL ATTIN</div>
+
+<!-- ═══ FOOTER ══════════════════════════════════════════════════════ -->
+<div class="doc-footer">
+  <div class="footer-left">
+    <span class="footer-badge">BIMBEL ATTIN</span><br>
+    Konsultasi Jurusan SNBP &bull; No. Dokumen: ${noDokumen}<br>
+    Dicetak: ${tanggalCetak} &bull; Berlaku untuk seleksi SNBP Tahun ${new Date().getFullYear()}
+  </div>
+  <div class="footer-right">
+    Hasil analisis merupakan estimasi berdasarkan data yang diberikan.<br>
+    Keputusan akhir sepenuhnya ditentukan oleh panitia resmi SNBP.<br>
+    &copy; ${new Date().getFullYear()} Bimbel Attin. Hak cipta dilindungi.
+  </div>
+</div>
+
+</body>
+</html>`;
   };
 
   const handlePrint = async () => {
