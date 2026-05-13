@@ -531,11 +531,35 @@ export default function AnalysisScreen() {
   };
 
   const handlePrint = async () => {
+    if (Platform.OS === "web") {
+      // On web: use browser's print dialog
+      try {
+        const w = window.open("", "_blank");
+        if (w) {
+          w.document.write(generateHTML());
+          w.document.close();
+          w.focus();
+          w.print();
+        }
+      } catch (e) {
+        console.error("Print error:", e);
+      }
+      return;
+    }
+    // On native: generate PDF then open share sheet (includes Print option)
     try {
-      await Print.printAsync({ html: generateHTML() });
+      const { uri } = await Print.printToFileAsync({ html: generateHTML() });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (e) {
-      console.error("Print error:", e);
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: "Print / Bagikan Hasil" });
+      } else {
+        Alert.alert("PDF Siap", `File tersimpan di: ${uri}`);
+      }
+    } catch (e: any) {
+      const msg: string = e?.message ?? String(e);
+      if (!msg.includes("did not complete") && !msg.includes("cancelled") && !msg.includes("canceled")) {
+        Alert.alert("Gagal", "Tidak dapat membuka print. Coba Export PDF.");
+      }
     }
   };
 
@@ -544,14 +568,18 @@ export default function AnalysisScreen() {
       const { uri } = await Print.printToFileAsync({ html: generateHTML() });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri);
+        await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: "Simpan / Bagikan PDF" });
       } else {
         if (Platform.OS !== "web") {
           Alert.alert("PDF Tersimpan", `File tersimpan di: ${uri}`);
         }
       }
-    } catch (e) {
-      console.error("Export PDF error:", e);
+    } catch (e: any) {
+      const msg: string = e?.message ?? String(e);
+      if (!msg.includes("did not complete") && !msg.includes("cancelled") && !msg.includes("canceled")) {
+        console.error("Export PDF error:", e);
+        Alert.alert("Gagal", "Tidak dapat membuat PDF. Silakan coba lagi.");
+      }
     }
   };
 
