@@ -31,11 +31,19 @@ interface PickerState {
 function detectJurusanLabel(jurusanSekolah: string): "IPA" | "IPS" | "Campuran" | null {
   if (!jurusanSekolah) return null;
   const lower = jurusanSekolah.toLowerCase();
-  if (lower.includes("ipa") && lower.includes("ips")) return "Campuran";
+  // Check combined FIRST to avoid misclassifying "IPA/IPS"
+  if ((lower.includes("ipa") && lower.includes("ips")) || lower.includes("campuran") || lower.includes("umum")) return "Campuran";
   if (lower.includes("ipa") || lower.includes("saintek")) return "IPA";
   if (lower.includes("ips") || lower.includes("soshum")) return "IPS";
-  if (lower.includes("campuran") || lower.includes("umum")) return "Campuran";
   return null;
+}
+
+function isCrossJurusan(studentJurusan: string, prodiJurusan: string): boolean {
+  if (!studentJurusan || !prodiJurusan) return false;
+  const s = detectJurusanLabel(studentJurusan);
+  const p = detectJurusanLabel(prodiJurusan);
+  if (!s || !p || s === "Campuran" || p === "Campuran") return false;
+  return s !== p;
 }
 
 function JurusanBadge({ label, size = "md" }: { label: "IPA" | "IPS" | "Campuran" | null; size?: "sm" | "md" }) {
@@ -206,6 +214,21 @@ export default function SelectionScreen() {
           {jurusanLabel && <JurusanBadge label={jurusanLabel} size="sm" />}
           <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
         </Pressable>
+
+        {sel?.programStudiData && (() => {
+          const isCross = isCrossJurusan(studentData.jurusanSekolah, sel.programStudiData?.jurusanSekolah || "");
+          return isCross ? (
+            <View style={styles.crossWarning}>
+              <Ionicons name="warning" size={16} color="#92400E" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.crossWarningTitle}>Lintas Jurusan — Penalti -15%</Text>
+                <Text style={styles.crossWarningDesc}>
+                  Jurusan kamu ({detectJurusanLabel(studentData.jurusanSekolah) || studentData.jurusanSekolah}) berbeda dengan syarat prodi ini ({detectJurusanLabel(sel.programStudiData?.jurusanSekolah || "") || sel.programStudiData?.jurusanSekolah}). Peluang otomatis dikurangi 15%.
+                </Text>
+              </View>
+            </View>
+          ) : null;
+        })()}
 
         {sel?.programStudiData && (
           <View style={styles.prodiInfo}>
@@ -417,11 +440,24 @@ export default function SelectionScreen() {
                       <View style={styles.prodiItemBody}>
                         <View style={styles.prodiItemTop}>
                           <Text style={styles.pickerItemText} numberOfLines={2}>{item.label}</Text>
-                          {(() => {
-                            const d = (item as any).data as ProgramStudi;
-                            const label = detectJurusanLabel(d.jurusanSekolah || "");
-                            return <JurusanBadge label={label} size="sm" />;
-                          })()}
+                          <View style={{ flexDirection: "row", gap: 4, alignItems: "center", flexShrink: 0 }}>
+                            {(() => {
+                              const d = (item as any).data as ProgramStudi;
+                              const label = detectJurusanLabel(d.jurusanSekolah || "");
+                              const cross = isCrossJurusan(studentData.jurusanSekolah, d.jurusanSekolah || "");
+                              return (
+                                <>
+                                  <JurusanBadge label={label} size="sm" />
+                                  {cross && (
+                                    <View style={styles.crossIconBadge}>
+                                      <Ionicons name="warning" size={10} color="#92400E" />
+                                      <Text style={styles.crossIconText}>-15%</Text>
+                                    </View>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </View>
                         </View>
                         {(item as any).data && (
                           <View style={styles.prodiMetaRow}>
@@ -568,4 +604,19 @@ const styles = StyleSheet.create({
   emptyList: { padding: 40, alignItems: "center", gap: 8 },
   emptyListText: { fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.textMuted },
   emptyListSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textMuted },
+
+  // Cross-jurusan warning
+  crossWarning: {
+    flexDirection: "row", alignItems: "flex-start", gap: 8,
+    backgroundColor: "#FEF3C7", borderWidth: 1.5, borderColor: "#FCD34D",
+    borderRadius: 10, padding: 10, marginBottom: 8,
+  },
+  crossWarningTitle: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#92400E", marginBottom: 2 },
+  crossWarningDesc: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#78350F", lineHeight: 16 },
+  crossIconBadge: {
+    flexDirection: "row", alignItems: "center", gap: 2,
+    backgroundColor: "#FEF3C7", borderWidth: 1, borderColor: "#FCD34D",
+    borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2,
+  },
+  crossIconText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#92400E" },
 });

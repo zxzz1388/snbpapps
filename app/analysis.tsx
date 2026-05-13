@@ -24,6 +24,8 @@ const CROSS_JURUSAN_PENALTY = 15;
 
 function detectJurusanGroup(jurusan: string): "ipa" | "ips" | "campuran" {
   const lower = jurusan.toLowerCase();
+  // Check combined/campuran FIRST to avoid misclassifying "IPA/IPS"
+  if ((lower.includes("ipa") && lower.includes("ips")) || lower.includes("campuran") || lower.includes("umum")) return "campuran";
   if (lower.includes("ipa") || lower.includes("saintek")) return "ipa";
   if (lower.includes("ips") || lower.includes("soshum")) return "ips";
   return "campuran";
