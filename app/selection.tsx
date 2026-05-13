@@ -20,11 +20,50 @@ import { useConsultation, JurusanSelection, ProgramStudi } from "@/lib/consultat
 import { UnivLogo } from "@/components/UnivLogo";
 
 type PickerType = "ptn" | "prodi";
+type JurusanFilter = "Semua" | "IPA" | "IPS";
 
 interface PickerState {
   visible: boolean;
   type: PickerType;
   pilihanIdx: number;
+}
+
+function detectJurusanLabel(jurusanSekolah: string): "IPA" | "IPS" | "Campuran" | null {
+  if (!jurusanSekolah) return null;
+  const lower = jurusanSekolah.toLowerCase();
+  if (lower.includes("ipa") && lower.includes("ips")) return "Campuran";
+  if (lower.includes("ipa") || lower.includes("saintek")) return "IPA";
+  if (lower.includes("ips") || lower.includes("soshum")) return "IPS";
+  if (lower.includes("campuran") || lower.includes("umum")) return "Campuran";
+  return null;
+}
+
+function JurusanBadge({ label, size = "md" }: { label: "IPA" | "IPS" | "Campuran" | null; size?: "sm" | "md" }) {
+  if (!label) return null;
+  const colors = {
+    IPA: { bg: "#DBEAFE", border: "#93C5FD", text: "#1D4ED8" },
+    IPS: { bg: "#FEF3C7", border: "#FCD34D", text: "#92400E" },
+    Campuran: { bg: "#F3E8FF", border: "#C4B5FD", text: "#6D28D9" },
+  };
+  const c = colors[label];
+  const isSmall = size === "sm";
+  return (
+    <View style={{
+      backgroundColor: c.bg,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: isSmall ? 4 : 6,
+      paddingHorizontal: isSmall ? 6 : 8,
+      paddingVertical: isSmall ? 1 : 3,
+    }}>
+      <Text style={{
+        fontSize: isSmall ? 10 : 11,
+        fontFamily: "Inter_700Bold",
+        color: c.text,
+        letterSpacing: 0.3,
+      }}>{label}</Text>
+    </View>
+  );
 }
 
 export default function SelectionScreen() {
@@ -33,6 +72,7 @@ export default function SelectionScreen() {
   const [picker, setPicker] = useState<PickerState>({ visible: false, type: "ptn", pilihanIdx: 0 });
   const [search, setSearch] = useState("");
   const [filterTingkat, setFilterTingkat] = useState("");
+  const [filterJurusan, setFilterJurusan] = useState<JurusanFilter>("Semua");
   const webTopInset = Platform.OS === "web" ? 67 : 0;
   const webBottomInset = Platform.OS === "web" ? 34 : 0;
 
@@ -52,17 +92,13 @@ export default function SelectionScreen() {
     return masterData.filter(d => {
       if (d.universitas !== ptn) return false;
       if (filterTingkat && d.tingkat !== filterTingkat) return false;
-      if (studentData.jurusanSekolah && d.jurusanSekolah) {
-        const sj = studentData.jurusanSekolah.toLowerCase();
-        const dj = d.jurusanSekolah.toLowerCase();
-        if (sj !== "campuran" && dj !== "campuran" && !dj.includes(sj.split("/")[0])) return false;
-      }
       return true;
     });
   };
 
   const openPicker = (pilihanIdx: number, type: PickerType) => {
     setSearch("");
+    setFilterJurusan("Semua");
     setPicker({ visible: true, type, pilihanIdx });
   };
 
@@ -101,23 +137,44 @@ export default function SelectionScreen() {
   const filteredProdi = useMemo(() => {
     const sel = selections[picker.pilihanIdx];
     if (!sel?.universitas) return [];
-    const prodiList = getProdiForPTN(sel.universitas);
-    if (!search) return prodiList;
-    const s = search.toLowerCase();
-    return prodiList.filter(p => p.programStudi.toLowerCase().includes(s));
-  }, [selections, picker.pilihanIdx, search, masterData, filterTingkat]);
+    let prodiList = getProdiForPTN(sel.universitas);
+
+    if (filterJurusan !== "Semua") {
+      prodiList = prodiList.filter(p => {
+        const label = detectJurusanLabel(p.jurusanSekolah || "");
+        if (filterJurusan === "IPA") return label === "IPA" || label === "Campuran";
+        if (filterJurusan === "IPS") return label === "IPS" || label === "Campuran";
+        return true;
+      });
+    }
+
+    if (search) {
+      const s = search.toLowerCase();
+      prodiList = prodiList.filter(p => p.programStudi.toLowerCase().includes(s));
+    }
+    return prodiList;
+  }, [selections, picker.pilihanIdx, search, masterData, filterTingkat, filterJurusan]);
 
   const canAnalyze = (selections[0]?.programStudi || selections[1]?.programStudi);
 
   const renderSelectionCard = (idx: number) => {
     const sel = selections[idx];
+    const jurusanLabel = sel?.programStudiData?.jurusanSekolah
+      ? detectJurusanLabel(sel.programStudiData.jurusanSekolah)
+      : null;
+
     return (
       <View style={styles.selCard}>
         <View style={styles.selCardHeader}>
-          <Text style={styles.selCardTitle}>Pilihan {idx + 1}</Text>
+          <View style={styles.selCardTitleRow}>
+            <View style={styles.pilihanBadge}>
+              <Text style={styles.pilihanBadgeText}>{idx + 1}</Text>
+            </View>
+            <Text style={styles.selCardTitle}>Pilihan {idx + 1}</Text>
+          </View>
           {sel && (
-            <Pressable onPress={() => clearSelection(idx)}>
-              <Ionicons name="close-circle" size={20} color={Colors.textMuted} />
+            <Pressable onPress={() => clearSelection(idx)} style={styles.clearBtn}>
+              <Ionicons name="close-circle" size={22} color={Colors.textMuted} />
             </Pressable>
           )}
         </View>
@@ -132,13 +189,13 @@ export default function SelectionScreen() {
             <Ionicons name="business-outline" size={18} color={Colors.textMuted} />
           )}
           <Text style={[styles.dropdownText, sel?.universitas && styles.dropdownTextFilled]} numberOfLines={1}>
-            {sel?.universitas || "Pilih Universitas/PTN"}
+            {sel?.universitas || "Pilih Universitas / PTN"}
           </Text>
           <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
         </Pressable>
 
         <Pressable
-          style={[styles.dropdownBtn, sel?.programStudi && styles.dropdownBtnFilled, !sel?.universitas && { opacity: 0.5 }]}
+          style={[styles.dropdownBtn, sel?.programStudi && styles.dropdownBtnFilled, !sel?.universitas && { opacity: 0.45 }]}
           onPress={() => sel?.universitas && openPicker(idx, "prodi")}
           disabled={!sel?.universitas}
         >
@@ -146,39 +203,51 @@ export default function SelectionScreen() {
           <Text style={[styles.dropdownText, sel?.programStudi && styles.dropdownTextFilled]} numberOfLines={1}>
             {sel?.programStudi || "Pilih Program Studi"}
           </Text>
+          {jurusanLabel && <JurusanBadge label={jurusanLabel} size="sm" />}
           <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
         </Pressable>
 
         {sel?.programStudiData && (
           <View style={styles.prodiInfo}>
-            {sel.programStudiData.jurusanSekolah ? (
-              <View style={styles.prodiInfoRow}>
-                <Text style={styles.prodiInfoLabel}>Jurusan Sekolah</Text>
-                <Text style={[styles.prodiInfoValue, styles.prodiJurusanValue]}>{sel.programStudiData.jurusanSekolah}</Text>
+            <View style={styles.prodiInfoTopRow}>
+              <JurusanBadge label={jurusanLabel} size="md" />
+              {sel.programStudiData.tingkat ? (
+                <View style={styles.tingkatTag}>
+                  <Text style={styles.tingkatTagText}>{sel.programStudiData.tingkat}</Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={styles.prodiInfoGrid}>
+              <View style={styles.prodiInfoCell}>
+                <Text style={styles.prodiInfoLabel}>Daya Tampung</Text>
+                <Text style={styles.prodiInfoValue}>{sel.programStudiData.dayaTampungSekarang}</Text>
               </View>
-            ) : null}
-            <View style={styles.prodiInfoRow}>
-              <Text style={styles.prodiInfoLabel}>Daya Tampung</Text>
-              <Text style={styles.prodiInfoValue}>{sel.programStudiData.dayaTampungSekarang}</Text>
-            </View>
-            <View style={styles.prodiInfoRow}>
-              <Text style={styles.prodiInfoLabel}>Peminat Sebelumnya</Text>
-              <Text style={styles.prodiInfoValue}>{sel.programStudiData.peminatSebelumnya}</Text>
-            </View>
-            <View style={styles.prodiInfoRow}>
-              <Text style={styles.prodiInfoLabel}>Nilai Min</Text>
-              <Text style={styles.prodiInfoValue}>{sel.programStudiData.nilai}</Text>
-            </View>
-            {sel.programStudiData.passingGrade > 0 && (
-              <View style={styles.prodiInfoRow}>
-                <Text style={styles.prodiInfoLabel}>Passing Grade</Text>
-                <Text style={styles.prodiInfoValue}>{sel.programStudiData.passingGrade}</Text>
+              <View style={styles.prodiInfoCell}>
+                <Text style={styles.prodiInfoLabel}>Peminat Lalu</Text>
+                <Text style={styles.prodiInfoValue}>{sel.programStudiData.peminatSebelumnya}</Text>
               </View>
-            )}
+              <View style={styles.prodiInfoCell}>
+                <Text style={styles.prodiInfoLabel}>Nilai Min</Text>
+                <Text style={styles.prodiInfoValue}>{sel.programStudiData.nilai}</Text>
+              </View>
+              {sel.programStudiData.passingGrade > 0 && (
+                <View style={styles.prodiInfoCell}>
+                  <Text style={styles.prodiInfoLabel}>Passing Grade</Text>
+                  <Text style={styles.prodiInfoValue}>{sel.programStudiData.passingGrade}</Text>
+                </View>
+              )}
+            </View>
           </View>
         )}
       </View>
     );
+  };
+
+  const jurusanFilterTabs: JurusanFilter[] = ["Semua", "IPA", "IPS"];
+  const tabColors: Record<JurusanFilter, { active: string; inactive: string; text: string; border: string }> = {
+    Semua: { active: Colors.primary, inactive: Colors.primary + "12", text: Colors.white, border: Colors.primary },
+    IPA: { active: "#1D4ED8", inactive: "#DBEAFE", text: "#1D4ED8", border: "#93C5FD" },
+    IPS: { active: "#B45309", inactive: "#FEF3C7", text: "#92400E", border: "#FCD34D" },
   };
 
   return (
@@ -215,7 +284,7 @@ export default function SelectionScreen() {
 
             {tingkatOptions.length > 0 && !filterTingkat && (
               <View style={styles.filterRow}>
-                <Text style={styles.filterLabel}>Filter Jenjang:</Text>
+                <Text style={styles.filterLabel}>Jenjang:</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.filterChips}>
                     {tingkatOptions.map(opt => (
@@ -263,15 +332,52 @@ export default function SelectionScreen() {
               </Pressable>
             </View>
 
+            {/* IPA / IPS filter tabs — only for prodi picker */}
+            {picker.type === "prodi" && (
+              <View style={styles.jurusanTabRow}>
+                {jurusanFilterTabs.map(tab => {
+                  const isActive = filterJurusan === tab;
+                  const tc = tabColors[tab];
+                  return (
+                    <Pressable
+                      key={tab}
+                      style={[
+                        styles.jurusanTab,
+                        {
+                          backgroundColor: isActive ? tc.active : tc.inactive,
+                          borderColor: tc.border,
+                        },
+                      ]}
+                      onPress={() => { setFilterJurusan(tab); Haptics.selectionAsync(); }}
+                    >
+                      <Text style={[
+                        styles.jurusanTabText,
+                        { color: isActive ? Colors.white : tc.text },
+                      ]}>{tab}</Text>
+                    </Pressable>
+                  );
+                })}
+                <View style={{ flex: 1 }} />
+                <Text style={styles.prodiCount}>
+                  {filteredProdi.length} prodi
+                </Text>
+              </View>
+            )}
+
             <View style={styles.searchBar}>
               <Ionicons name="search" size={18} color={Colors.textMuted} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Cari..."
+                placeholder={picker.type === "ptn" ? "Cari universitas..." : "Cari program studi..."}
                 placeholderTextColor={Colors.textMuted}
                 value={search}
                 onChangeText={setSearch}
               />
+              {search.length > 0 && (
+                <Pressable onPress={() => setSearch("")}>
+                  <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
+                </Pressable>
+              )}
             </View>
 
             <FlatList
@@ -298,27 +404,53 @@ export default function SelectionScreen() {
                       <Text style={styles.pickerItemText}>{item.label}</Text>
                     </View>
                   ) : (
-                    <View>
-                      <Text style={styles.pickerItemText}>{item.label}</Text>
-                      {(item as any).data && (
-                        <View style={styles.prodiMetaRow}>
-                          {(item as any).data.jurusanSekolah ? (
-                            <View style={styles.jurusanTag}>
-                              <Text style={styles.jurusanTagText}>{(item as any).data.jurusanSekolah}</Text>
-                            </View>
-                          ) : null}
-                          <Text style={styles.pickerItemSub}>
-                            DT: {(item as any).data.dayaTampungSekarang} | Peminat: {(item as any).data.peminatSebelumnya} | Nilai: {(item as any).data.nilai}
-                          </Text>
+                    <View style={styles.prodiRow}>
+                      {/* Jurusan color strip on the left */}
+                      {(() => {
+                        const d = (item as any).data as ProgramStudi;
+                        const label = detectJurusanLabel(d.jurusanSekolah || "");
+                        const stripColor = label === "IPA" ? "#1D4ED8" : label === "IPS" ? "#B45309" : label === "Campuran" ? "#7C3AED" : "#CBD5E1";
+                        return (
+                          <View style={[styles.prodiStrip, { backgroundColor: stripColor }]} />
+                        );
+                      })()}
+                      <View style={styles.prodiItemBody}>
+                        <View style={styles.prodiItemTop}>
+                          <Text style={styles.pickerItemText} numberOfLines={2}>{item.label}</Text>
+                          {(() => {
+                            const d = (item as any).data as ProgramStudi;
+                            const label = detectJurusanLabel(d.jurusanSekolah || "");
+                            return <JurusanBadge label={label} size="sm" />;
+                          })()}
                         </View>
-                      )}
+                        {(item as any).data && (
+                          <View style={styles.prodiMetaRow}>
+                            <View style={styles.metaChip}>
+                              <Ionicons name="people-outline" size={10} color={Colors.textMuted} />
+                              <Text style={styles.metaChipText}>{(item as any).data.dayaTampungSekarang} kursi</Text>
+                            </View>
+                            <View style={styles.metaChip}>
+                              <Ionicons name="trending-up-outline" size={10} color={Colors.textMuted} />
+                              <Text style={styles.metaChipText}>{(item as any).data.peminatSebelumnya} peminat</Text>
+                            </View>
+                            <View style={styles.metaChip}>
+                              <Ionicons name="star-outline" size={10} color={Colors.textMuted} />
+                              <Text style={styles.metaChipText}>Min {(item as any).data.nilai}</Text>
+                            </View>
+                          </View>
+                        )}
+                      </View>
                     </View>
                   )}
                 </Pressable>
               )}
               ListEmptyComponent={
                 <View style={styles.emptyList}>
-                  <Text style={styles.emptyListText}>Tidak ada data ditemukan</Text>
+                  <Ionicons name="search-outline" size={36} color={Colors.borderLight} />
+                  <Text style={styles.emptyListText}>Tidak ada program studi ditemukan</Text>
+                  {filterJurusan !== "Semua" && (
+                    <Text style={styles.emptyListSub}>Coba ganti filter ke "Semua"</Text>
+                  )}
                 </View>
               }
               scrollEnabled={true}
@@ -332,15 +464,6 @@ export default function SelectionScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  header: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, paddingVertical: 14, backgroundColor: Colors.white,
-    borderBottomWidth: 1, borderBottomColor: Colors.borderLight,
-  },
-  backBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: "center", alignItems: "center" },
-  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: Colors.text },
-  stepBadge: { backgroundColor: Colors.primary + "15", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  stepText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: Colors.primary },
   scroll: { flex: 1 },
   scrollContent: { padding: 20 },
   emptyState: { alignItems: "center", paddingTop: 60, gap: 10 },
@@ -349,7 +472,7 @@ const styles = StyleSheet.create({
   uploadLink: { backgroundColor: Colors.primary, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, marginTop: 8 },
   uploadLinkText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: Colors.white },
   filterRow: { flexDirection: "row", alignItems: "center", marginBottom: 16, gap: 8 },
-  filterLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: Colors.textSecondary },
+  filterLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: Colors.textSecondary },
   filterChips: { flexDirection: "row", gap: 6 },
   filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: Colors.primary + "12", borderWidth: 1, borderColor: Colors.primary + "30" },
   filterChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: Colors.primary },
@@ -358,24 +481,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, marginBottom: 16, alignSelf: "flex-start",
   },
   filterBadgeText: { fontSize: 13, fontFamily: "Inter_500Medium", color: Colors.primary },
+
+  // Selection card
   selCard: {
     backgroundColor: Colors.white, borderRadius: 16, padding: 16, marginBottom: 16,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
   },
   selCardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  selCardTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: Colors.text },
+  selCardTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  pilihanBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: Colors.primary, alignItems: "center", justifyContent: "center" },
+  pilihanBadgeText: { fontSize: 13, fontFamily: "Inter_700Bold", color: Colors.white },
+  selCardTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.text },
+  clearBtn: { padding: 2 },
   dropdownBtn: {
     flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: Colors.background,
-    borderRadius: 10, borderWidth: 1, borderColor: Colors.border, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 8,
+    borderRadius: 10, borderWidth: 1, borderColor: Colors.border, paddingVertical: 11, paddingHorizontal: 14, marginBottom: 8,
   },
   dropdownBtnFilled: { borderColor: Colors.primary + "40", backgroundColor: Colors.primary + "06" },
   dropdownText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.textMuted },
   dropdownTextFilled: { color: Colors.text, fontFamily: "Inter_500Medium" },
-  prodiInfo: { backgroundColor: Colors.accentSoft, borderRadius: 10, padding: 12, marginTop: 4 },
-  prodiInfoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 4 },
-  prodiInfoLabel: { fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textSecondary },
-  prodiInfoValue: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: Colors.primary },
-  prodiJurusanValue: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: Colors.white, backgroundColor: Colors.primary, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+
+  // Prodi info card
+  prodiInfo: { backgroundColor: Colors.accentSoft, borderRadius: 10, padding: 12, marginTop: 4, gap: 8 },
+  prodiInfoTopRow: { flexDirection: "row", gap: 8, alignItems: "center" },
+  tingkatTag: { backgroundColor: Colors.primary + "15", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: Colors.primary + "30" },
+  tingkatTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: Colors.primary },
+  prodiInfoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  prodiInfoCell: { flex: 1, minWidth: 80, backgroundColor: Colors.white, borderRadius: 8, padding: 8, alignItems: "center" },
+  prodiInfoLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: Colors.textSecondary, marginBottom: 2 },
+  prodiInfoValue: { fontSize: 14, fontFamily: "Inter_700Bold", color: Colors.primary },
+
+  // Bottom bar
   bottomBar: {
     position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: Colors.white,
     borderTopWidth: 1, borderTopColor: Colors.borderLight, paddingHorizontal: 20, paddingTop: 12,
@@ -385,25 +521,51 @@ const styles = StyleSheet.create({
     paddingVertical: 16, alignItems: "center", justifyContent: "center", gap: 8,
   },
   analyzeBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: Colors.white },
+
+  // Modal
   modalOverlay: { flex: 1, backgroundColor: Colors.overlay, justifyContent: "flex-end" },
-  modalContent: { backgroundColor: Colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "80%" },
+  modalContent: { backgroundColor: Colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "85%" },
   modalHeader: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: Colors.borderLight,
   },
   modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: Colors.text },
+
+  // IPA/IPS tabs
+  jurusanTabRow: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4,
+  },
+  jurusanTab: {
+    paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20,
+    borderWidth: 1.5,
+  },
+  jurusanTabText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  prodiCount: { fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textMuted },
+
+  // Search
   searchBar: {
     flexDirection: "row", alignItems: "center", backgroundColor: Colors.background,
-    borderRadius: 10, margin: 16, paddingHorizontal: 12, gap: 8,
+    borderRadius: 10, margin: 12, paddingHorizontal: 12, gap: 8,
+    borderWidth: 1, borderColor: Colors.borderLight,
   },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.text },
-  pickerItem: { paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
+
+  // PTN picker item
+  pickerItem: { paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
   ptnRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   pickerItemText: { fontSize: 14, fontFamily: "Inter_500Medium", color: Colors.text, flex: 1 },
-  prodiMetaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" },
-  jurusanTag: { backgroundColor: Colors.primary + "15", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: Colors.primary + "30" },
-  jurusanTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: Colors.primary },
-  pickerItemSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: Colors.textMuted },
-  emptyList: { padding: 40, alignItems: "center" },
+
+  // Prodi picker item
+  prodiRow: { flexDirection: "row", alignItems: "stretch" },
+  prodiStrip: { width: 4, borderRadius: 2, marginRight: 12, flexShrink: 0 },
+  prodiItemBody: { flex: 1, gap: 6 },
+  prodiItemTop: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  prodiMetaRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
+  metaChip: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: Colors.background, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
+  metaChipText: { fontSize: 10, fontFamily: "Inter_400Regular", color: Colors.textMuted },
+
+  emptyList: { padding: 40, alignItems: "center", gap: 8 },
   emptyListText: { fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.textMuted },
+  emptyListSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textMuted },
 });
