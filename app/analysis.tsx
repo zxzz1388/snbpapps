@@ -20,7 +20,7 @@ import { UnivLogo } from "@/components/UnivLogo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ATTIN_LOGO_BASE64 } from "@/lib/logo-base64";
 
-const CROSS_JURUSAN_PENALTY = 13;
+const CROSS_JURUSAN_PENALTY = 15;
 
 function detectJurusanGroup(jurusan: string): "ipa" | "ips" | "campuran" {
   const lower = jurusan.toLowerCase();
@@ -118,9 +118,10 @@ function calculateChance(
   const crossJurusanFlag = isCrossJurusan(studentJurusan, data.jurusanSekolah || "");
   const crossJurusanPenalty = crossJurusanFlag ? CROSS_JURUSAN_PENALTY : 0;
 
-  const totalScore = nilaiScore + dayaTampungScore + peminatScore + prestasiScore + akreditasiScore - crossJurusanPenalty;
+  const totalScore = nilaiScore + dayaTampungScore + peminatScore + prestasiScore + akreditasiScore;
   const maxScore = 100;
-  const percentage = Math.min(Math.max(Math.round((totalScore / maxScore) * 100), 0), 99);
+  const basePercentage = Math.round((totalScore / maxScore) * 100);
+  const percentage = Math.min(Math.max(basePercentage - crossJurusanPenalty, 0), 99);
 
   let category = "Rendah";
   if (percentage >= 70) category = "Tinggi";
@@ -221,9 +222,9 @@ export default function AnalysisScreen() {
       if (!r) return "";
       const pc = r.peluang === "Tinggi" ? "#059669" : r.peluang === "Sedang" ? "#D97706" : "#DC2626";
       const pb = r.peluang === "Tinggi" ? "#ECFDF5" : r.peluang === "Sedang" ? "#FFFBEB" : "#FEF2F2";
-      const totalSkor = r.details.nilaiScore + r.details.dayaTampungScore + r.details.peminatScore + r.details.prestasiScore + r.details.akreditasiScore - r.details.crossJurusanPenalty;
+      const totalSkor = r.details.nilaiScore + r.details.dayaTampungScore + r.details.peminatScore + r.details.prestasiScore + r.details.akreditasiScore;
       const progressBar = "<div style=\"background:#E5E7EB;border-radius:3px;height:6px;width:100%;margin-top:5px;\"><div style=\"background:" + pc + ";border-radius:3px;height:6px;width:" + r.persentase + "%;\"></div></div>";
-      const crossNote = r.crossJurusan ? "<div style=\"font-size:9px;color:#DC2626;margin-top:2px;\">&#9888; Lintas jurusan (-" + r.details.crossJurusanPenalty + " poin)</div>" : "";
+      const crossNote = r.crossJurusan ? "<div style=\"font-size:9px;color:#DC2626;margin-top:2px;\">&#9888; Lintas jurusan (-" + r.details.crossJurusanPenalty + "%)</div>" : "";
       return (
         "<tr>" +
         "<td style=\"text-align:center;font-weight:700;color:#1B4965;font-size:13px;\">Pilihan " + r.pilihan + "</td>" +
