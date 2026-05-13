@@ -271,8 +271,8 @@ export default function AnalysisScreen() {
       );
     }).join("");
 
-    const noteLines = [1, 2, 3, 4, 5, 6].map(n =>
-      "<div style=\"border-bottom:1px solid #CBD5E1;height:28px;padding-top:5px;font-size:11px;color:#9CA3AF;\">" + n + ".&nbsp;</div>"
+    const noteLines = [1, 2].map(n =>
+      "<div style=\"border-bottom:1px solid #CBD5E1;height:22px;padding-top:4px;font-size:9px;color:#9CA3AF;\">" + n + ".&nbsp;</div>"
     ).join("");
 
     return `<!DOCTYPE html>
@@ -283,61 +283,62 @@ export default function AnalysisScreen() {
 <title>Laporan Konsultasi SNBP - Bimbel Attin</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  @page { margin: 15mm 14mm 20mm 14mm; size: A4; }
-  body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1F2937; font-size: 11px; line-height: 1.45; background: #fff; }
+  @page { margin: 8mm 10mm 10mm 10mm; size: A4; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1F2937; font-size: 8.5px; line-height: 1.38; background: #fff; }
 
   /* HEADER */
-  .doc-header { background: linear-gradient(135deg, #0A2E45 0%, #1B4965 55%, #2878A0 100%); color: #fff; padding: 18px 22px 15px; margin-bottom: 16px; display: flex; align-items: center; gap: 18px; border-radius: 0 0 10px 10px; }
-  .header-logo { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,0.30); flex-shrink: 0; }
+  .doc-header { background: linear-gradient(135deg, #0A2E45 0%, #1B4965 55%, #2878A0 100%); color: #fff; padding: 11px 14px 10px; margin-bottom: 9px; display: flex; align-items: center; gap: 12px; border-radius: 0 0 8px 8px; position: relative; }
+  .header-logo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2.5px solid rgba(255,255,255,0.30); flex-shrink: 0; }
   .header-body { flex: 1; }
-  .header-tagline { font-size: 8.5px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.65); margin-bottom: 3px; }
-  .header-name { font-size: 22px; font-weight: 900; letter-spacing: 0.3px; line-height: 1.1; }
-  .header-desc { font-size: 9.5px; color: rgba(255,255,255,0.80); margin-top: 4px; }
-  .header-meta { text-align: right; font-size: 9px; color: rgba(255,255,255,0.65); line-height: 2; }
-  .header-meta strong { color: #fff; font-size: 10px; display: block; }
-  .doc-number-badge { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 4px; padding: 2px 8px; font-size: 8.5px; letter-spacing: 0.5px; color: #fff; margin-top: 2px; }
+  .header-tagline { font-size: 7px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.65); margin-bottom: 2px; }
+  .header-name { font-size: 17px; font-weight: 900; letter-spacing: 0.3px; line-height: 1.1; }
+  .header-desc { font-size: 8px; color: rgba(255,255,255,0.80); margin-top: 3px; }
+  .header-meta { text-align: right; font-size: 8px; color: rgba(255,255,255,0.65); line-height: 1.8; padding-right: 2px; }
+  .header-meta strong { color: #fff; font-size: 8.5px; display: block; }
+  .doc-number-badge { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 3px; padding: 1px 7px; font-size: 7.5px; letter-spacing: 0.5px; color: #fff; margin-top: 2px; }
+  .rahasia-stamp { position: absolute; top: 9px; right: 12px; background: #DC2626; color: #fff; font-size: 9.5px; font-weight: 900; letter-spacing: 2.5px; padding: 3px 11px; border-radius: 4px; border: 1.5px solid rgba(255,255,255,0.4); text-transform: uppercase; }
 
   /* SECTION TITLE */
-  .section-title { font-size: 10.5px; font-weight: 800; color: #fff; background: #1B4965; padding: 6px 13px; border-radius: 5px; margin: 14px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px; }
+  .section-title { font-size: 8.5px; font-weight: 800; color: #fff; background: #1B4965; padding: 4px 10px; border-radius: 4px; margin: 7px 0 4px; text-transform: uppercase; letter-spacing: 0.4px; display: flex; align-items: center; gap: 4px; }
 
   /* IDENTITY CARD */
-  .id-card { background: linear-gradient(to right, #F0F7FC, #EBF4FA); border: 1.5px solid #B8D9ED; border-radius: 8px; padding: 13px 16px; margin-bottom: 14px; display: flex; gap: 20px; }
+  .id-card { background: linear-gradient(to right, #F0F7FC, #EBF4FA); border: 1.5px solid #B8D9ED; border-radius: 7px; padding: 8px 12px; margin-bottom: 7px; display: flex; gap: 14px; }
   .id-col { flex: 1; }
-  .id-row { display: flex; margin-bottom: 5px; }
-  .id-lbl { font-size: 9.5px; color: #6B7280; width: 105px; flex-shrink: 0; }
-  .id-sep { color: #9CA3AF; margin-right: 6px; }
-  .id-val { font-size: 10.5px; font-weight: 700; color: #111827; }
-  .avg-chip { background: #1B4965; color: #fff; border-radius: 8px; padding: 5px 10px; text-align: center; }
-  .avg-chip-num { font-size: 20px; font-weight: 900; }
-  .avg-chip-lbl { font-size: 8px; color: rgba(255,255,255,0.75); }
+  .id-row { display: flex; margin-bottom: 3px; }
+  .id-lbl { font-size: 8px; color: #6B7280; width: 90px; flex-shrink: 0; }
+  .id-sep { color: #9CA3AF; margin-right: 5px; }
+  .id-val { font-size: 9px; font-weight: 700; color: #111827; }
+  .avg-chip { background: #1B4965; color: #fff; border-radius: 7px; padding: 4px 9px; text-align: center; }
+  .avg-chip-num { font-size: 16px; font-weight: 900; }
+  .avg-chip-lbl { font-size: 7px; color: rgba(255,255,255,0.75); }
 
   /* TABLES */
   table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
-  th { background: #1B4965; color: #fff; padding: 7px 8px; font-size: 9.5px; font-weight: 700; text-align: left; letter-spacing: 0.3px; }
-  td { border: 1px solid #E5E7EB; padding: 6px 8px; font-size: 10.5px; vertical-align: middle; }
+  th { background: #1B4965; color: #fff; padding: 4px 6px; font-size: 8px; font-weight: 700; text-align: left; letter-spacing: 0.2px; }
+  td { border: 1px solid #E5E7EB; padding: 3px 6px; font-size: 8.5px; vertical-align: middle; }
   .analysis-table td { vertical-align: middle; }
 
   /* SIGNATURE SECTION */
-  .sig-wrapper { margin-top: 22px; border-top: 2px solid #1B4965; padding-top: 14px; page-break-inside: avoid; }
-  .sig-heading { font-size: 10.5px; font-weight: 800; color: #1B4965; text-align: center; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; }
-  .sig-row { display: flex; gap: 16px; }
-  .sig-box { flex: 1; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 13px 14px 12px; text-align: center; background: #F8FAFC; }
-  .sig-box-title { font-size: 9.5px; font-weight: 800; color: #1B4965; text-transform: uppercase; letter-spacing: 0.5px; }
-  .sig-box-role { font-size: 8.5px; color: #6B7280; margin-top: 2px; margin-bottom: 8px; }
-  .sig-box-city { font-size: 9px; color: #374151; margin-bottom: 58px; }
-  .sig-stamp { width: 52px; height: 52px; border: 2px dashed #CBD5E1; border-radius: 50%; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; background: #EFF6FF; }
-  .sig-stamp-text { font-size: 7px; color: #93C5FD; text-align: center; line-height: 1.3; }
-  .sig-line { border-top: 1.5px solid #374151; padding-top: 5px; font-size: 10px; font-weight: 700; color: #111827; }
-  .sig-line-sub { font-size: 8.5px; color: #6B7280; margin-top: 2px; }
+  .sig-wrapper { margin-top: 9px; border-top: 1.5px solid #1B4965; padding-top: 7px; page-break-inside: avoid; }
+  .sig-heading { font-size: 8.5px; font-weight: 800; color: #1B4965; text-align: center; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 7px; }
+  .sig-row { display: flex; gap: 10px; }
+  .sig-box { flex: 1; border: 1.5px solid #CBD5E1; border-radius: 6px; padding: 7px 10px 7px; text-align: center; background: #F8FAFC; }
+  .sig-box-title { font-size: 8px; font-weight: 800; color: #1B4965; text-transform: uppercase; letter-spacing: 0.4px; }
+  .sig-box-role { font-size: 7px; color: #6B7280; margin-top: 1px; margin-bottom: 5px; }
+  .sig-box-city { font-size: 7.5px; color: #374151; margin-bottom: 34px; }
+  .sig-stamp { width: 38px; height: 38px; border: 1.5px dashed #CBD5E1; border-radius: 50%; margin: 0 auto 4px; display: flex; align-items: center; justify-content: center; background: #EFF6FF; }
+  .sig-stamp-text { font-size: 6px; color: #93C5FD; text-align: center; line-height: 1.3; }
+  .sig-line { border-top: 1.5px solid #374151; padding-top: 3px; font-size: 8.5px; font-weight: 700; color: #111827; }
+  .sig-line-sub { font-size: 7px; color: #6B7280; margin-top: 1px; }
 
   /* CONFIDENTIAL STRIP */
-  .confidential { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 5px; padding: 5px 12px; font-size: 9px; color: #DC2626; font-weight: 700; letter-spacing: 1px; text-align: center; margin: 14px 0 0; }
+  .confidential { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 4px; padding: 3px 10px; font-size: 7.5px; color: #DC2626; font-weight: 700; letter-spacing: 1px; text-align: center; margin: 7px 0 0; }
 
   /* FOOTER */
-  .doc-footer { margin-top: 16px; border-top: 1px solid #E5E7EB; padding-top: 8px; display: flex; justify-content: space-between; align-items: flex-start; }
-  .footer-left { font-size: 8px; color: #9CA3AF; line-height: 1.7; }
-  .footer-badge { display: inline-block; background: #1B4965; color: #fff; font-size: 7px; font-weight: 700; padding: 2px 7px; border-radius: 3px; letter-spacing: 0.5px; margin-bottom: 2px; }
-  .footer-right { font-size: 8px; color: #9CA3AF; text-align: right; line-height: 1.7; }
+  .doc-footer { margin-top: 7px; border-top: 1px solid #E5E7EB; padding-top: 5px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .footer-left { font-size: 7px; color: #9CA3AF; line-height: 1.6; }
+  .footer-badge { display: inline-block; background: #1B4965; color: #fff; font-size: 6.5px; font-weight: 700; padding: 1px 6px; border-radius: 3px; letter-spacing: 0.4px; margin-bottom: 1px; }
+  .footer-right { font-size: 7px; color: #9CA3AF; text-align: right; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -354,10 +355,11 @@ export default function AnalysisScreen() {
   <div class="header-meta">
     <span>Nomor Dokumen</span>
     <strong>${noDokumen}</strong>
-    <span style="margin-top:4px;display:block;">Tanggal Cetak</span>
+    <span style="margin-top:3px;display:block;">Tanggal Cetak</span>
     <strong>${tanggalCetak}</strong>
     <span class="doc-number-badge">DOKUMEN RESMI</span>
   </div>
+  <div class="rahasia-stamp">&#128274; RAHASIA</div>
 </div>
 
 <!-- ═══ IDENTITAS SISWA ════════════════════════════════════════════ -->
@@ -411,7 +413,7 @@ export default function AnalysisScreen() {
     </tr>
   </thead>
   <tbody>
-    ${gradesRows || "<tr><td colspan=\"8\" style=\"text-align:center;color:#9CA3AF;padding:12px;font-style:italic;\">Belum ada data nilai</td></tr>"}
+    ${gradesRows || "<tr><td colspan=\"8\" style=\"text-align:center;color:#9CA3AF;padding:8px;font-style:italic;\">Belum ada data nilai</td></tr>"}
   </tbody>
 </table>
 
@@ -441,7 +443,7 @@ export default function AnalysisScreen() {
     </tr>
   </thead>
   <tbody>
-    ${analysisRows || "<tr><td colspan=\"4\" style=\"text-align:center;color:#9CA3AF;padding:12px;font-style:italic;\">Belum ada pilihan jurusan</td></tr>"}
+    ${analysisRows || "<tr><td colspan=\"4\" style=\"text-align:center;color:#9CA3AF;padding:8px;font-style:italic;\">Belum ada pilihan jurusan</td></tr>"}
   </tbody>
 </table>
 
@@ -457,13 +459,13 @@ export default function AnalysisScreen() {
     </tr>
   </thead>
   <tbody>
-    ${strategyRows || "<tr><td colspan=\"4\" style=\"text-align:center;color:#9CA3AF;padding:12px;\">Belum ada pilihan</td></tr>"}
+    ${strategyRows || "<tr><td colspan=\"4\" style=\"text-align:center;color:#9CA3AF;padding:8px;\">Belum ada pilihan</td></tr>"}
   </tbody>
 </table>
 
 <!-- ═══ CATATAN KONSELOR ════════════════════════════════════════════ -->
 <div class="section-title">&#128172;&nbsp; Catatan &amp; Arahan Konselor</div>
-<div style="border:1.5px solid #CBD5E1;border-radius:7px;padding:12px 16px 6px;background:#FAFBFC;">
+<div style="border:1.5px solid #CBD5E1;border-radius:6px;padding:6px 12px 4px;background:#FAFBFC;">
   ${noteLines}
 </div>
 
@@ -472,7 +474,6 @@ export default function AnalysisScreen() {
   <div class="sig-heading">Lembar Persetujuan &amp; Pengesahan Konsultasi</div>
   <div class="sig-row">
 
-    <!-- Siswa / Wali -->
     <div class="sig-box">
       <div class="sig-box-title">Siswa / Wali Murid</div>
       <div class="sig-box-role">Menyatakan data yang tercantum adalah benar</div>
@@ -483,7 +484,6 @@ export default function AnalysisScreen() {
       </div>
     </div>
 
-    <!-- Konselor -->
     <div class="sig-box">
       <div class="sig-box-title">Konselor Bimbel Attin</div>
       <div class="sig-box-role">Telah melakukan sesi konsultasi &amp; verifikasi data</div>
@@ -495,7 +495,6 @@ export default function AnalysisScreen() {
       </div>
     </div>
 
-    <!-- Kepala Lembaga -->
     <div class="sig-box">
       <div class="sig-box-title">Kepala Bimbel Attin</div>
       <div class="sig-box-role">Mengetahui &amp; menyetujui hasil konsultasi</div>
